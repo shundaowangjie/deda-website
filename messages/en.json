@@ -140,20 +140,20 @@
   "about": {
     "title": "About Us | DEDA Auto Parts",
     "h1": "Jinan DEDA Auto Parts Co., Ltd.",
-    "tagline": "Over 40 years of dedication, focused solely on heavy-duty truck parts",
-    "taglineEn": "四十余年专注，只为重卡配件",
+    "tagline": "Over 20 years of dedication, focused solely on heavy-duty truck parts",
+    "taglineEn": "二十余年专注，只为重卡配件",
     "profileTitle": "Company Profile",
     "profile": [
       "Founded in 2001, Jinan DEDA Auto Parts Co., Ltd. is located in Jinan, Shandong Province. Since day one we have specialized in the supply of heavy-duty truck parts and have grown into a well-known supplier in the Jinan heavy truck parts industry.",
-      "We stock a full range of parts for the four major Chinese truck brands — SINOTRUK (HOWO), FAW Jiefang, Shaanxi Auto and Foton — with 14,544 SKUs covering engine, brake, drivetrain, chassis, electrical and filtration systems, ready for fast and accurate order fulfillment.",
+      "We stock a full range of parts for the four major Chinese truck brands — SINOTRUK (HOWO), FAW Jiefang, Shaanxi Auto and Foton — with 16,193 SKUs covering engine, brake, drivetrain, chassis, electrical and filtration systems, ready for fast and accurate order fulfillment.",
       "With a team of 83 employees and a 6,000 m² warehouse managed by an ERP system, we maintain precise inventory control and fast dispatch — same-day shipping across China.",
       "Guided by the principles of integrity and quality first, DEDA has been awarded the title of Contract-Honoring Enterprise in Jinan and is a member of the SINOTRUK Family Parts Chain."
     ],
-    "profileEn": "济南德达汽车配件有限公司成立于2001年，主营中国重汽、一汽解放、陕汽、福田四大品牌重卡全车配件，库存14,544种，服务全国及海外客户。",
+    "profileEn": "济南德达汽车配件有限公司成立于2001年，主营中国重汽、一汽解放、陕汽、福田四大品牌重卡全车配件，库存16,193种，服务全国及海外客户。",
     "advTitle": "Key Strengths",
     "stats": [
       {
-        "num": "14,544",
+        "num": "16,193",
         "label": "SKUs in stock",
         "note": "Full-system coverage"
       },
@@ -216,8 +216,8 @@
       },
       {
         "year": "2020",
-        "zh": "14,544 SKUs in stock",
-        "en": "库存 14,544 种"
+        "zh": "16,193 SKUs in stock",
+        "en": "库存 16,193 种"
       },
       {
         "year": "2026",
@@ -278,8 +278,8 @@
     "mobile": "Mobile",
     "office": "Office",
     "address": "Address",
-    "addressZh": "山东省济南市天桥区蓝翔路15号时代总部基地一区20栋",
-    "addressEn": "Bldg 20, Zone 1, Times HQ Base, No.15 Lanxiang Rd, Tianqiao District, Jinan, Shandong, China",
+    "addressZh": "山东省济南市天桥区蓝翔路泉利汽配城15C-150",
+    "addressEn": "Shop 15C-150, Quanli Auto Parts City, No. 15 Lanxiang Road, Tianqiao District, Jinan, Shandong, China",
     "sales": "Sales",
     "salesName": "Su Meng · 苏萌",
     "salesRole": "销售顾问 Sales Consultant",
