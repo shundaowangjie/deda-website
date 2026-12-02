@@ -37,3 +37,4 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 <!-- redeploy trigger 2026-12-01: pick up QYWX_WEBHOOK_URL env var -->
 <!-- redeploy trigger 2026-12-02: pick up vehicle_model backfill (418 rows) for brand wall, priced 5,091 -->
+<!-- redeploy trigger 2026-12-02 (2): pick up 612600112415 vehicle_model backfill, priced 5,092 -->
