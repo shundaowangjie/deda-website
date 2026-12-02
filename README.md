@@ -36,3 +36,4 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 <!-- redeploy trigger 2026-12-01: pick up QYWX_WEBHOOK_URL env var -->
+<!-- redeploy trigger 2026-12-02: pick up vehicle_model backfill (418 rows) for brand wall, priced 5,091 -->
