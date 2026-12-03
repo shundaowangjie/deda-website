@@ -5,8 +5,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation'
 import AuthButton from './AuthButton'
 
 const MAIN_SITE = 'https://dedaautoparts.com'
-// TEMP 2026-12-02: company.dedaautoparts.com 被 Cloudflare 拦截，导航品牌站链接临时直连 Airo 生产地址；拦截解除后改回 https://company.dedaautoparts.com
-const BRAND_SITE = 'https://0cr6au259n.c38.airoapp.ai'
+const BRAND_SITE = 'https://company.dedaautoparts.com'
 const LOGO_SRC = '/deda-logo.png'
 
 const LOCALE_OPTIONS = [
