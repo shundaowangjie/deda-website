@@ -5,5 +5,8 @@ import { routing } from './i18n/routing'
 export default createMiddleware(routing)
 
 export const config = {
-  matcher: '/((?!api|_next|_vercel|robots\\.txt|sitemap\\.xml|.*\\..*).*)',
+  // 只排除真正的静态资源后缀（带扩展名的文件），不要排除所有含 "." 的路径：
+  // 产品 slug 可能含小数点（如 hg149-241.75137），旧写法 .*\\..* 会把这类产品页
+  // 排除在中间件之外，next-intl 重写走不到，直接 404（2026-12-07 404 核查）。
+  matcher: '/((?!api|_next|_vercel|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpe?g|gif|webp|svg|ico|css|js|mjs|map|txt|xml|json|woff2?|ttf|eot|otf|pdf|zip|avif|mp4|webm)$).*)',
 }
