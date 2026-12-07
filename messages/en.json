@@ -306,6 +306,17 @@
     "ctaBtn": "Go to inquiry list",
     "wechatTitle": "WeChat"
   },
+  "payment": {
+    "title": "Payment Methods",
+    "subtitle": "After receiving your quotation, scan the code to pay. Prices exclude taxes; payment in advance; shipping costs confirmed per order.",
+    "wechatTitle": "WeChat Pay",
+    "wechatAlt": "WeChat Pay QR code",
+    "wechatHint": "Open WeChat and scan to pay",
+    "alipayTitle": "Alipay",
+    "alipayAlt": "Alipay QR code",
+    "alipayHint": "Open Alipay and scan to pay",
+    "note": "Please confirm the order amount with our sales team before paying; scan-to-pay is for confirmed orders only."
+  },
   "ujoints": {
     "title": "U Joint & Drivetrain Line",
     "subtitle": "Cross Joints · Yokes · Bearings — Full Coverage",

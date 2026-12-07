@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
+import PaymentMethods from '@/components/PaymentMethods'
 import { getInquiryList, removeInquiryItem, clearInquiryList, type InquiryItem } from '@/lib/inquiryStore'
 
 interface FormState {
@@ -297,6 +298,11 @@ export default function InquiryPage() {
           </button>
           <p className="mt-3 text-xs text-gray-400 text-center">{t('consent')}</p>
         </form>
+
+        {/* 付款方式 */}
+        <div className="mt-6">
+          <PaymentMethods />
+        </div>
       </div>
     </main>
   )

@@ -306,6 +306,17 @@
     "ctaBtn": "前往询价单",
     "wechatTitle": "微信咨询"
   },
+  "payment": {
+    "title": "付款方式",
+    "subtitle": "收到报价后，可扫码付款。价格不含税；先款后货；运费按订单确认。",
+    "wechatTitle": "微信支付",
+    "wechatAlt": "微信支付收款码",
+    "wechatHint": "打开微信扫一扫付款",
+    "alipayTitle": "支付宝",
+    "alipayAlt": "支付宝收款码",
+    "alipayHint": "打开支付宝扫一扫付款",
+    "note": "请在付款前与销售确认订单金额；扫码支付仅用于已确认订单的货款。"
+  },
   "ujoints": {
     "title": "U型接头产品线",
     "subtitle": "万向节 · 十字轴 · 万向节叉 · 轴承 — 全系列覆盖",
