@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
+import PaymentMethods from '@/components/PaymentMethods'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -159,6 +160,11 @@ export default async function ContactPage({ params }: Props) {
               </div>
             </div>
           </section>
+        </div>
+
+        {/* 付款方式 */}
+        <div className="mt-8">
+          <PaymentMethods />
         </div>
       </div>
     </main>
