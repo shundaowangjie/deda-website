@@ -38,7 +38,9 @@
     "engines": "Engines",
     "includeUniversal": "Include universal parts",
     "hideUniversal": "Hide universal parts",
-    "total": "{total} products"
+    "total": "{total} products",
+    "partsColumns": "Brand columns",
+    "partsColumnsNote": "Browse by parts brand"
   },
   "searchbox": {
     "placeholder": "Enter OEM number / model / name, e.g. WG1560118229",
@@ -324,5 +326,11 @@
     "ctaBtn": "Submit Inquiry",
     "viewAll": "View all U joints →",
     "noCatalog": "No products in stock"
+  },
+  "dayco": {
+    "title": "DAYCO Brand Column",
+    "intro": "Founded in 1905, DAYCO is a global leader in engine drive systems and aftermarket parts, with more than 120 years of heritage and over 30 locations in 20 countries. Its range covers Poly-V belts, belt tensioners, water pumps and more, for both OE and aftermarket. This column lists all {total} DAYCO items in our catalog, grouped by category. Prices are shown ex-tax; open a product for details or to request a quote.",
+    "all": "All",
+    "description": "DAYCO engine drive-system parts: Poly-V belts, belt tensioners, water pumps and more — browse in-stock items by category, prices ex-tax."
   }
 }

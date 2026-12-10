@@ -5,6 +5,7 @@ import {
   BRANDS,
   UNIVERSAL_ID,
   brandCount,
+  getPartsBrandCount,
   getPricedVehicleModelCounts,
   universalCount,
 } from '@/lib/brands'
@@ -29,7 +30,9 @@ export default async function BrandsIndexPage({
   const { locale } = await params
   setRequestLocale(locale)
   const bt = await getTranslations('brands')
+  const dt = await getTranslations('dayco')
   const counts = await getPricedVehicleModelCounts()
+  const daycoCount = await getPartsBrandCount('DAYCO')
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -77,6 +80,23 @@ export default async function BrandsIndexPage({
               </span>
             </div>
             <div className="mt-1 text-xs text-gray-400">{bt('universalNote')}</div>
+          </Link>
+        </div>
+
+        {/* 品牌专栏：按配件品牌选件（与上方按车型找配件不同） */}
+        <h2 className="text-xl font-bold text-gray-900 mt-12 mb-4">{bt('partsColumns')}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link
+            href="/brands/dayco"
+            className="block bg-white rounded-xl border border-gray-200 p-4 hover:shadow-md hover:border-blue-300 transition"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-gray-900">{dt('title')}</span>
+              <span className="text-sm font-bold text-blue-700">
+                {bt('items', { count: daycoCount })}
+              </span>
+            </div>
+            <div className="mt-1 text-xs text-gray-400">{bt('partsColumnsNote')}</div>
           </Link>
         </div>
 

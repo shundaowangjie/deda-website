@@ -415,6 +415,89 @@ export interface BrandListProduct {
 
 export const BRAND_PAGE_SIZE = 24
 
+/** 品牌专栏（配件品牌，如 DAYCO）：按 products.brand 列筛选，与车型品牌页不同。
+ *  专栏页不走车型映射：DAYCO 件 vehicle_model 多为“通用”，车型映射会把它们
+ *  全部归入通用入口，起不到按品牌浏览的作用。 */
+
+/** 某配件品牌的有价在售件数（品牌墙专栏卡片用） */
+export async function getPartsBrandCount(brand: string): Promise<number> {
+  const supabase = tryGetSupabase()
+  if (!supabase) return 0
+  const { count } = await supabase
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['published', 'active'])
+    .not('price', 'is', null)
+    .eq('brand', brand)
+  return count || 0
+}
+
+/** 某配件品牌按分类的件数（专栏页分类标签用），300 秒缓存 */
+export const getPartsBrandCategoryCounts = unstable_cache(
+  async (brand: string): Promise<{ category: string; count: number }[]> => {
+    const supabase = tryGetSupabase()
+    if (!supabase) return []
+    const counts = new Map<string, number>()
+    // 品牌件数在千级以内，单次拉取 category 列即可（PostgREST 单请求上限 1000 行）
+    const { data } = await supabase
+      .from('products')
+      .select('category')
+      .in('status', ['published', 'active'])
+      .not('price', 'is', null)
+      .eq('brand', brand)
+      .limit(1000)
+    for (const r of (data as { category: string }[]) || []) {
+      counts.set(r.category, (counts.get(r.category) || 0) + 1)
+    }
+    return Array.from(counts.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count)
+  },
+  ['parts-brand-category-counts-v1'],
+  { revalidate: 300 },
+)
+
+/** 配件品牌专栏的件清单：仅有价在售件，可按分类过滤；排序与品牌页同口径 */
+export async function fetchPartsBrandProducts(
+  brand: string,
+  category: string,
+  pageNum: number,
+  pageSize: number = BRAND_PAGE_SIZE,
+): Promise<{ products: BrandListProduct[]; total: number }> {
+  const supabase = tryGetSupabase()
+  if (!supabase) return { products: [], total: 0 }
+  let countQuery = supabase
+    .from('products')
+    .select('slug', { count: 'exact', head: true })
+    .in('status', ['published', 'active'])
+    .not('price', 'is', null)
+    .eq('brand', brand)
+  if (category) countQuery = countQuery.eq('category', category)
+  const { count } = await countQuery
+  const total = count || 0
+  let listQuery = supabase
+    .from('products')
+    .select(
+      'slug, sku, name_en, name_zh, name_ru, price, brand, category, oem_number, truck_model, status',
+    )
+    .in('status', ['published', 'active'])
+    .not('price', 'is', null)
+    .eq('brand', brand)
+  if (category) listQuery = listQuery.eq('category', category)
+  const { data } = await listQuery
+    .order('category', { ascending: true })
+    .order('name_en', { ascending: true })
+    .order('id', { ascending: true })
+    .range((pageNum - 1) * pageSize, pageNum * pageSize - 1)
+  const products = ((data as BrandListProduct[]) || []).map((p) => {
+    const ext = ['.webp', '.jpg', '.png'].find((e) =>
+      existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${e}`)),
+    )
+    return { ...p, img_file: ext ? `${p.slug}${ext}` : null }
+  })
+  return { products, total }
+}
+
 /** 品牌／车型／通用页的件清单：仅有价件（vehicle_model 只在有价件上回填），与品牌墙计数同一口径 */
 export async function fetchBrandProducts(
   values: string[],

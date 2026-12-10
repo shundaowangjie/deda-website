@@ -15,6 +15,8 @@ interface Props {
   locale: string
   /** 通用入口页本身不需要“含通用件”开关 */
   showUniversalToggle?: boolean
+  /** 分页链接上需保留的额外查询参数，如 { category: 'drivetrain' } */
+  queryParams?: Record<string, string>
 }
 
 export default async function BrandProductList({
@@ -26,6 +28,7 @@ export default async function BrandProductList({
   universal,
   locale,
   showUniversalToggle = true,
+  queryParams = {},
 }: Props) {
   const t = await getTranslations('catalog')
   const bt = await getTranslations('brands')
@@ -36,6 +39,9 @@ export default async function BrandProductList({
     const params = new URLSearchParams()
     if (p > 1) params.set('page', String(p))
     if (u) params.set('universal', '1')
+    for (const [k, v] of Object.entries(queryParams)) {
+      if (v) params.set(k, v)
+    }
     const qs = params.toString()
     return qs ? `${basePath}?${qs}` : basePath
   }
