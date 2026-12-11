@@ -333,5 +333,17 @@
     "intro": "Founded in 1905, DAYCO is a global leader in engine drive systems and aftermarket parts, with more than 120 years of heritage and over 30 locations in 20 countries. Its range covers Poly-V belts, belt tensioners, water pumps and more, for both OE and aftermarket. This column lists all {total} DAYCO items in our catalog, grouped by category. Prices are shown ex-tax; open a product for details or to request a quote.",
     "all": "All",
     "description": "DAYCO engine drive-system parts: Poly-V belts, belt tensioners, water pumps and more — browse in-stock items by category, prices ex-tax."
+  },
+  "shaanxiIntl": {
+    "title": "Shaanxi International Brand Column",
+    "intro": "Shaanxi International brake-system parts: air dryers, dryer cartridges, brake master valves, relay valves, four-circuit protection valves, parking hand valves, trailer valves and more, for Shacman Delong and other heavy trucks. This column lists all {total} Shaanxi International items in our catalog — select by OE number. Prices are shown ex-tax; open a product for details or to request a quote.",
+    "all": "All",
+    "description": "Shaanxi International brake-system parts: air dryers, brake master valves, relay valves, four-circuit protection valves and more — select by OE number, prices ex-tax."
+  },
+  "atg": {
+    "title": "ATG (Anqing) Brand Column",
+    "intro": "Anqing Dibo Gezi (ATG) was founded in 1996 as a joint venture of Anhui Huanxin Group, TPR of Japan and Federal-Mogul of the USA, specializing in engine piston rings and cylinder components (liners, pistons, rings and pins), with annual piston-ring capacity of about 200 million pieces and the leading share of the Chinese market. This column lists all {total} ATG piston ring sets in our catalog, covering Sinotruk MC series, Weichai WP10 and other engines. Prices are shown ex-tax; open a product for details or to request a quote.",
+    "all": "All",
+    "description": "ATG (Anqing) piston ring sets for Sinotruk MC series, Weichai WP10 and other engines — select by engine model, prices ex-tax."
   }
 }
