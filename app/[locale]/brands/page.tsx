@@ -33,10 +33,12 @@ export default async function BrandsIndexPage({
   const dt = await getTranslations('dayco')
   const st = await getTranslations('shaanxiIntl')
   const at = await getTranslations('atg')
+  const tl = await getTranslations('tieliu')
   const counts = await getPricedVehicleModelCounts()
   const daycoCount = await getPartsBrandCount('DAYCO')
   const shaanxiIntlCount = await getPartsBrandCount('陕汽国际')
   const atgCount = await getPartsBrandCount('安庆帝伯格茨')
+  const tieliuCount = await getPartsBrandCount('铁流')
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -122,6 +124,18 @@ export default async function BrandsIndexPage({
               <span className="font-semibold text-gray-900">{at('title')}</span>
               <span className="text-sm font-bold text-blue-700">
                 {bt('items', { count: atgCount })}
+              </span>
+            </div>
+            <div className="mt-1 text-xs text-gray-400">{bt('partsColumnsNote')}</div>
+          </Link>
+          <Link
+            href="/brands/tieliu"
+            className="block bg-white rounded-xl border border-gray-200 p-4 hover:shadow-md hover:border-blue-300 transition"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-gray-900">{tl('title')}</span>
+              <span className="text-sm font-bold text-blue-700">
+                {bt('items', { count: tieliuCount })}
               </span>
             </div>
             <div className="mt-1 text-xs text-gray-400">{bt('partsColumnsNote')}</div>
