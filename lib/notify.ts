@@ -83,6 +83,13 @@ export async function notifyQywx(markdown: string): Promise<NotifyResult> {
   }
 }
 
+
+/** 客户联系方式像手机号时，给销售一键 WhatsApp 回复链接 */
+function customerWaLink(contact?: string): string {
+  const digits = (contact || '').replace(/\D/g, '')
+  return digits.length >= 7 && digits.length <= 15 ? `https://wa.me/${digits}` : ''
+}
+
 export interface FormInquiryNotice {
   name: string
   email: string
@@ -102,7 +109,7 @@ export async function notifyFormInquiry(n: FormInquiryNotice): Promise<void> {
     `<h2>🛒 新表单询价（${n.count} 个产品）</h2>`,
     `<p><b>姓名:</b> ${esc(n.name)}<br/>`,
     `<b>邮箱:</b> ${esc(n.email)}<br/>`,
-    n.phone ? `<b>电话/微信:</b> ${esc(n.phone)}<br/>` : '',
+    n.phone ? `<b>电话/微信:</b> ${esc(n.phone)}${customerWaLink(n.phone) ? ` <a href="${customerWaLink(n.phone)}">WhatsApp回复</a>` : ''}<br/>` : '',
     n.company ? `<b>公司:</b> ${esc(n.company)}<br/>` : '',
     n.country ? `<b>国家:</b> ${esc(n.country)}<br/>` : '',
     n.quantity ? `<b>数量:</b> ${n.quantity}<br/>` : '',
@@ -150,7 +157,7 @@ export async function notifyPhotoInquiry(n: PhotoInquiryNotice): Promise<void> {
     .join('\n')
   const html = [
     `<h2>${title}</h2>`,
-    `<p><b>联系:</b> ${esc(n.contact)}<br/>`,
+    `<p><b>联系:</b> ${esc(n.contact)}${customerWaLink(n.contact) ? ` <a href="${customerWaLink(n.contact)}">WhatsApp回复</a>` : ''}<br/>`,
     isText ? `<b>OE清单:</b> ${esc(n.note || '').replace(/\n/g, '<br/>')}<br/>` : n.note ? `<b>备注:</b> ${esc(n.note).replace(/\n/g, '<br/>')}<br/>` : '',
     `</p>`,
     !isText && n.imageUrl ? `<p><a href="${esc(n.imageUrl)}">查看照片</a></p>` : '',

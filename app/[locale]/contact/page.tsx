@@ -120,7 +120,7 @@ export default async function ContactPage({ params }: Props) {
               </a>
 
               <a
-                href="https://wa.me/8617661969056"
+                href="https://wa.me/8617661969056?text=Hello%20DEDA%2C%20I%20would%20like%20a%20quote%20for%20heavy%20truck%20parts.%20OE%20number%2Fphoto%3A%20"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block w-full bg-green-600 text-white text-center py-3 px-6 rounded-lg hover:bg-green-700 transition"
