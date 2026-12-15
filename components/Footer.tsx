@@ -23,7 +23,7 @@ export default function Footer() {
             </p>
             <p className="text-gray-600 mt-2 flex sm:justify-end gap-4">
               <a
-                href="https://wa.me/8617661969056"
+                href="https://wa.me/8617661969056?text=Hello%20DEDA%2C%20I%20would%20like%20a%20quote%20for%20heavy%20truck%20parts.%20OE%20number%2Fphoto%3A%20"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-700 hover:text-blue-800"

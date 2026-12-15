@@ -2,6 +2,7 @@
 
 import { DragEvent, ClipboardEvent, useRef, useState } from 'react'
 import { getSupabase } from '@/lib/supabase'
+import { whatsappQuoteLink } from '@/lib/whatsapp'
 
 type Locale = 'zh' | 'en' | 'ru'
 
@@ -582,7 +583,7 @@ export default function PhotoInquiryButton({ locale = 'zh' }: { locale?: string 
                     <div className="flex items-center justify-center gap-2 text-xs">
                       {CONTACT.whatsapp && (
                         <a
-                          href={`https://wa.me/${CONTACT.whatsapp}`}
+                          href={whatsappQuoteLink(locale, { name: (oeText || note).trim() || undefined })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-green-600 hover:text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition"

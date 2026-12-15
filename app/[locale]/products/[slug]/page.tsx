@@ -5,6 +5,7 @@ import { tryGetSupabase } from '@/lib/supabase'
 import { Link } from '@/i18n/navigation'
 import InquiryButton from '@/components/InquiryButton'
 import { categoryLabelFor } from '@/lib/categories'
+import { whatsappQuoteLink } from '@/lib/whatsapp'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -341,10 +342,25 @@ export default async function ProductPage({ params }: Props) {
                       ['How do I get a quote?', 'Send the OE number or a product photo via WhatsApp +86 17661969056.'],
                       ['What is the MOQ?', 'Confirmed per product and order when you inquire.'],
                     ]
-              ).map(([q, a]) => (
+              ).map(([q, a], i) => (
                 <div key={q}>
                   <dt className="font-medium text-gray-900">{q}</dt>
-                  <dd className="mt-1 text-gray-600">{a}</dd>
+                  <dd className="mt-1 text-gray-600">
+                    {a}
+                    {i === 2 && (
+                      <>
+                        {' '}
+                        <a
+                          href={whatsappQuoteLink(locale, { name: name_en, oem, brand: 'TIELIU' })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-green-700 font-medium hover:underline"
+                        >
+                          WhatsApp →
+                        </a>
+                      </>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
