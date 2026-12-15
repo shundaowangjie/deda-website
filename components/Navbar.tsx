@@ -27,20 +27,20 @@ export default function Navbar() {
   }
 
   return (
-    <nav data-chrome className="bg-white border-b border-gray-200 sticky top-0 z-40">
-      <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+    <nav data-chrome className="bg-white/95 backdrop-blur border-b border-gray-200 shadow-[0_1px_8px_rgba(0,0,0,0.04)] sticky top-0 z-40">
+      <div className="max-w-[1400px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO_SRC} alt="DEDA Auto Parts logo" className="h-8 w-auto rounded-md shadow-sm" />
-          <span className="hidden md:block text-base font-bold text-gray-900">DEDA Auto Parts</span>
+          <span className="hidden lg:block text-base font-bold text-gray-900 whitespace-nowrap tracking-tight">DEDA Auto Parts</span>
         </Link>
-        <div className="flex items-center gap-1 text-sm">
+        <div className="flex items-center gap-0.5 lg:gap-1 text-sm whitespace-nowrap">
           <a
             href={MAIN_SITE}
             target="_blank"
             rel="noopener noreferrer"
             title={t('mainSite')}
-            className="hidden sm:inline text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="hidden md:inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('home')}
           </a>
@@ -49,43 +49,43 @@ export default function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             title={t('brandSite')}
-            className="hidden sm:inline text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="hidden md:inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('brandSite')}
           </a>
           <Link
             href="/products"
-            className="text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('catalog')}
           </Link>
           <Link
             href="/u-joints"
-            className="text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="hidden sm:inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('uJoints')}
           </Link>
           <Link
             href="/bearings"
-            className="text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="hidden sm:inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('bearings')}
           </Link>
           <Link
             href="/brands"
-            className="text-gray-600 hover:text-blue-700 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
+            className="hidden sm:inline-block whitespace-nowrap text-gray-600 hover:text-blue-700 transition px-2.5 py-2 rounded-lg hover:bg-blue-50/70"
           >
             {t('brands')}
           </Link>
           <Link
             href="/inquiry"
-            className="text-blue-700 font-medium hover:text-blue-800 transition px-3 py-1.5 rounded-lg hover:bg-blue-50"
+            className="whitespace-nowrap bg-blue-600 text-white font-medium hover:bg-blue-700 transition px-3.5 py-2 rounded-full shadow-sm"
           >
             {t('inquiry')}
           </Link>
           <AuthButton />
           {/* 语言切换 */}
-          <div className="flex items-center rounded-lg border border-gray-200 overflow-hidden ml-1">
+          <div className="flex items-center rounded-full border border-gray-200 overflow-hidden ml-1 shrink-0">
             {LOCALE_OPTIONS.map((opt) => (
               <button
                 key={opt.code}
