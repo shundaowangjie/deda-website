@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data } = supabase
     ? await supabase
         .from('products')
-        .select('name_en, name_zh, brand, oem_number')
+        .select('name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model')
         .eq('slug', slug)
         .in('status', ['published', 'active'])
         .maybeSingle()
@@ -40,10 +40,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!data) return { title: `${t('notFound')} - DEDA Auto Parts` }
 
-  const { name_en, name_zh, brand, oem_number } = data
+  const { name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model } = data
   // 模板空值隐藏：OEM 为空时不渲染 "| OEM -" / "OEM号 -" / "OEM N/A" 占位
   const oem = oem_number?.trim() || undefined
-  const title = oem ? `${name_en} | OEM ${oem} - DEDA` : `${name_en} - DEDA`
+  // 铁流试点(2026-12-15 Bill批)：标题「英文名＋OE号＋车型/发动机＋品牌」，两周看GSC再扩
+  const fits = [vehicle_model, truck_model, engine_model].find((v) => v && String(v).trim() && v !== '通用')
+  const title =
+    brand === '铁流'
+      ? [name_en, oem ? `OEM ${oem}` : null, fits || null, 'TIELIU - DEDA'].filter(Boolean).join(' | ')
+      : oem
+        ? `${name_en} | OEM ${oem} - DEDA`
+        : `${name_en} - DEDA`
   const description =
     locale === 'zh'
       ? `${brand} ${name_en}（${name_zh ?? ''}）${oem ? `，OEM号 ${oem}` : ''}，济南德达汽车配件`
@@ -303,6 +310,41 @@ export default async function ProductPage({ params }: Props) {
                 <div key={k}>
                   <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{k}</dt>
                   <dd className="font-mono text-sm text-gray-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {/* 铁流试点FAQ模板(2026-12-15 Bill批)：价格/付款/询价口径统一，MOQ未批不写死 */}
+        {brand === '铁流' && (
+          <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <h2 className="text-sm font-semibold text-gray-700 mb-4">FAQ</h2>
+            <dl className="space-y-4 text-sm">
+              {(locale === 'zh'
+                ? [
+                    ['价格含税吗？', '页面价格为不含税参考价，正式报价单会显式标注含税/未税，运费另议。'],
+                    ['怎么付款？', '先款后货。微信/支付宝收款方式见联系页。'],
+                    ['怎么询价？', '发送 OE 号或产品照片到 WhatsApp +86 17661969056，即可询价。'],
+                    ['起订量是多少？', '按产品与订单确认，询价时一并回复。'],
+                  ]
+                : locale === 'ru'
+                  ? [
+                      ['Цена включает налог?', 'Цена на странице — ориентировочная, без налога. В коммерческом предложении налог и доставка указываются отдельно.'],
+                      ['Как оплатить?', 'Предоплата перед отгрузкой. Способы оплаты — на странице контактов.'],
+                      ['Как запросить цену?', 'Отправьте OE-номер или фото детали в WhatsApp +86 17661969056.'],
+                      ['Минимальный заказ?', 'Подтверждается по продукту и заказу при запросе цены.'],
+                    ]
+                  : [
+                      ['Does the price include tax?', 'Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
+                      ['How do I pay?', 'Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
+                      ['How do I get a quote?', 'Send the OE number or a product photo via WhatsApp +86 17661969056.'],
+                      ['What is the MOQ?', 'Confirmed per product and order when you inquire.'],
+                    ]
+              ).map(([q, a]) => (
+                <div key={q}>
+                  <dt className="font-medium text-gray-900">{q}</dt>
+                  <dd className="mt-1 text-gray-600">{a}</dd>
                 </div>
               ))}
             </dl>
