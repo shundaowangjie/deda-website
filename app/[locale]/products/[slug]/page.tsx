@@ -132,6 +132,7 @@ export default async function ProductPage({ params }: Props) {
             : String(cross_reference)
 
   // 产品图(静态文件 public/products/{slug}.{webp,jpg,png},存在才展示)
+  const extraImgs = ['-02', '-03'].filter((s) => existsSync(join(process.cwd(), 'public', 'products', slug + s + '.webp')))
   const imgExt = ['.webp', '.jpg', '.png'].find((e) =>
     existsSync(join(process.cwd(), 'public', 'products', `${slug}${e}`)),
   )
@@ -186,7 +187,8 @@ export default async function ProductPage({ params }: Props) {
               src={`/products/${slug}${imgExt}`}
               alt={name_en}
               className="w-full max-h-96 object-contain"
-            />
+        />
+        {extraImgs.map((s) => (<img key={s} src={'/products/' + slug + s + '.webp'} alt={name_en} className="w-full max-h-96 object-contain" />))}
           </div>
         )}
         <header className="mb-8 flex items-start justify-between gap-4">
