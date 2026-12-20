@@ -110,6 +110,7 @@ export default async function ProductPage({ params }: Props) {
       ? Object.entries(specs)
           .filter(([k, v]) => {
             if (v == null || String(v).trim() === '') return false
+            if (k === 'source_file' || k === 'price_source') return false
             if (k === '发动机' && engine_model != null) return false
             if (k === '适配车型' && vehicle_model != null) return false
             return true
@@ -131,10 +132,12 @@ export default async function ProductPage({ params }: Props) {
                 .join('；') || null
             : String(cross_reference)
 
-  // 产品图(静态文件 public/products/{slug}.{webp,jpg,png},存在才展示)
-  const extraImgs = ['-02', '-03'].filter((s) => existsSync(join(process.cwd(), 'public', 'products', slug + s + '.webp')))
+  // 产品图(静态文件 public/products/{slug}.{webp,jpg,png},存在才展示;副图 {slug}-02/-03.webp 一并展示)
   const imgExt = ['.webp', '.jpg', '.png'].find((e) =>
     existsSync(join(process.cwd(), 'public', 'products', `${slug}${e}`)),
+  )
+  const extraImgs = ['-02', '-03'].filter((s) =>
+    existsSync(join(process.cwd(), 'public', 'products', `${slug}${s}.webp`)),
   )
 
   // schema.org/Product 结构化数据(Google 富结果;有参考价时声明 offers,无价不声明)
@@ -152,15 +155,15 @@ export default async function ProductPage({ params }: Props) {
       description_en ||
       description_zh ||
       `${brand ? brand + ' ' : ''}${name_en}${truck_model ? ` for ${truck_model}` : ''} — heavy truck spare parts${oem ? `, OEM ${oem}` : ''}`,
-    url: `${SITE}/products/${slug}`,
+    url: `${SITE}/${locale}/products/${slug}`,
+    ...(imgExt ? { image: `${SITE}/products/${slug}${imgExt}` } : {}),
     ...(price != null
       ? {
           offers: {
             '@type': 'Offer',
             price: String(price),
             priceCurrency: 'CNY',
-            availability: 'https://schema.org/InStock',
-            url: `${SITE}/products/${slug}`,
+            url: `${SITE}/${locale}/products/${slug}`,
           },
         }
       : {}),
@@ -179,16 +182,52 @@ export default async function ProductPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }}
       />
+
+      {brand === '铁流' && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          '@context': 'https://schema.org', '@type': 'FAQPage',
+          mainEntity: (locale === 'zh' ? [
+            ['价格含税吗？','页面价格为不含税参考价，正式报价单会显式标注含税/未税，运费另议。'],
+            ['怎么付款？','先款后货。微信/支付宝收款方式见联系页。'],
+            ['怎么询价？','发送 OE 号或产品照片到 WhatsApp +86 17661969056，即可询价。'],
+            ['起订量是多少？', moq != null ? `起订量 ${moq} 件。` : '按产品与订单确认，询价时一并回复。'],
+          ] : locale === 'ru' ? [
+            ['Цена включает налог?','Цена на странице — ориентировочная, без налога. В коммерческом предложении налог и доставка указываются отдельно.'],
+            ['Как оплатить?','Предоплата перед отгрузкой. Способы оплаты — на странице контактов.'],
+            ['Как запросить цену?','Отправьте OE-номер или фото детали в WhatsApp +86 17661969056.'],
+            ['Минимальный заказ?', moq != null ? `Минимальный заказ: ${moq} шт.` : 'Подтверждается по продукту и заказу при запросе цены.'],
+          ] : [
+            ['Does the price include tax?','Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
+            ['How do I pay?','Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
+            ['How do I get a quote?','Send the OE number or a product photo via WhatsApp +86 17661969056.'],
+            ['What is the MOQ?', moq != null ? `MOQ is ${moq} pcs.` : 'Confirmed per product and order when you inquire.'],
+          ]).map(([q,a]) => ({ '@type':'Question', name:q, acceptedAnswer:{'@type':'Answer', text:a} }))
+        }) }} />
+      )}
       <div className="max-w-3xl mx-auto">
         {/* 标题区 */}
         {imgExt && (
-          <div className="mb-6 rounded-xl overflow-hidden bg-white border border-gray-200">
-            <img
-              src={`/products/${slug}${imgExt}`}
-              alt={name_en}
-              className="w-full max-h-96 object-contain"
-        />
-        {extraImgs.map((s) => (<img key={s} src={'/products/' + slug + s + '.webp'} alt={name_en} className="w-full max-h-96 object-contain" />))}
+          <div className="mb-6">
+            <div className="rounded-xl overflow-hidden bg-white border border-gray-200">
+              <img
+                src={`/products/${slug}${imgExt}`}
+                alt={name_en}
+                className="w-full max-h-96 object-contain"
+              />
+            </div>
+            {extraImgs.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {extraImgs.map((s) => (
+                  <div key={s} className="rounded-xl overflow-hidden bg-white border border-gray-200">
+                    <img
+                      src={`/products/${slug}${s}.webp`}
+                      alt={name_en}
+                      className="w-full max-h-64 object-contain"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <header className="mb-8 flex items-start justify-between gap-4">
@@ -329,20 +368,20 @@ export default async function ProductPage({ params }: Props) {
                     ['价格含税吗？', '页面价格为不含税参考价，正式报价单会显式标注含税/未税，运费另议。'],
                     ['怎么付款？', '先款后货。微信/支付宝收款方式见联系页。'],
                     ['怎么询价？', '发送 OE 号或产品照片到 WhatsApp +86 17661969056，即可询价。'],
-                    ['起订量是多少？', '按产品与订单确认，询价时一并回复。'],
+                    ['起订量是多少？', moq != null ? `起订量 ${moq} 件。` : '按产品与订单确认，询价时一并回复。'],
                   ]
                 : locale === 'ru'
                   ? [
                       ['Цена включает налог?', 'Цена на странице — ориентировочная, без налога. В коммерческом предложении налог и доставка указываются отдельно.'],
                       ['Как оплатить?', 'Предоплата перед отгрузкой. Способы оплаты — на странице контактов.'],
                       ['Как запросить цену?', 'Отправьте OE-номер или фото детали в WhatsApp +86 17661969056.'],
-                      ['Минимальный заказ?', 'Подтверждается по продукту и заказу при запросе цены.'],
+                      ['Минимальный заказ?', moq != null ? `Минимальный заказ: ${moq} шт.` : 'Подтверждается по продукту и заказу при запросе цены.'],
                     ]
                   : [
                       ['Does the price include tax?', 'Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
                       ['How do I pay?', 'Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
                       ['How do I get a quote?', 'Send the OE number or a product photo via WhatsApp +86 17661969056.'],
-                      ['What is the MOQ?', 'Confirmed per product and order when you inquire.'],
+                      ['What is the MOQ?', moq != null ? `MOQ is ${moq} pcs.` : 'Confirmed per product and order when you inquire.'],
                     ]
               ).map(([q, a], i) => (
                 <div key={q}>
