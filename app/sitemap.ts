@@ -95,6 +95,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/inquiry', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/christmas', priority: 0.6, changeFrequency: 'monthly' as const },
   ].map(({ path, priority, changeFrequency }) => ({
     url: localeUrl('zh', path),
     lastModified: new Date(),
