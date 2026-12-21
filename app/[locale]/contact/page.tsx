@@ -56,6 +56,10 @@ export default async function ContactPage({ params }: Props) {
               </div>
 
               <div>
+                📧 <a href="mailto:info@dedaautoparts.com" className="break-all text-lg font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800">info@dedaautoparts.com</a>
+              </div>
+
+              <div>
                 <div className="text-sm text-gray-500 mb-1">{t('address')}</div>
                 <div className="text-gray-900">{t('addressZh')}</div>
                 <div className="text-gray-500 text-sm mt-1">{t('addressEn')}</div>
