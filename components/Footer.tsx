@@ -13,7 +13,7 @@ export default function Footer() {
             <p className="font-semibold text-gray-900 mb-2">济南德达汽车配件有限公司</p>
             <p className="text-gray-600">📞 {t('landline')}</p>
             <p className="text-gray-600 mt-1">📱 {t('mobileWechat')}</p>
-            <p className="text-gray-600 mt-1">📧 info@dedaautoparts.com</p>
+            <p className="text-gray-600 mt-1">📧 <a href="mailto:info@dedaautoparts.com" className="break-all underline underline-offset-2 hover:text-blue-700">info@dedaautoparts.com</a></p>
             <p className="text-gray-600 mt-1">👤 {t('sales')}</p>
           </div>
           <div className="sm:text-right">
