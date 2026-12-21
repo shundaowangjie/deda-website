@@ -139,6 +139,9 @@ export default async function AboutPage({ params }: Props) {
                 <span className="mr-4">📱 15169121111</span>
                 <span>📞 0531-85737222</span>
               </div>
+              <div className="text-gray-700 mt-2">
+                📧 <a href="mailto:info@dedaautoparts.com" className="break-all text-blue-700 underline underline-offset-2 hover:text-blue-800">info@dedaautoparts.com</a>
+              </div>
             </div>
           </div>
         </section>
