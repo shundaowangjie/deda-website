@@ -142,11 +142,14 @@ export default async function ProductPage({ params }: Props) {
 
   // schema.org/Product 结构化数据(Google 富结果;有参考价时声明 offers,无价不声明)
   const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://products.dedaautoparts.com'
+  const localizedName =
+    locale === 'zh' ? name_zh || name_en : locale === 'ru' ? name_ru || name_en : name_en
   const productLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: name_en,
-    ...(name_zh ? { alternateName: name_zh } : {}),
+    name: localizedName,
+    ...(name_en && name_en !== localizedName ? { alternateName: name_en } : {}),
+    inLanguage: locale === 'zh' ? 'zh-CN' : locale,
     ...(sku ? { sku } : {}),
     ...(oem_number ? { mpn: oem_number } : {}),
     ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
@@ -156,7 +159,14 @@ export default async function ProductPage({ params }: Props) {
       description_zh ||
       `${brand ? brand + ' ' : ''}${name_en}${truck_model ? ` for ${truck_model}` : ''} — heavy truck spare parts${oem ? `, OEM ${oem}` : ''}`,
     url: `${SITE}/${locale}/products/${slug}`,
-    ...(imgExt ? { image: `${SITE}/products/${slug}${imgExt}` } : {}),
+    ...(imgExt
+      ? {
+          image: [
+            `${SITE}/products/${slug}${imgExt}`,
+            ...extraImgs.map((x) => `${SITE}/products/${slug}${x}.webp`),
+          ],
+        }
+      : {}),
     ...(price != null
       ? {
           offers: {
@@ -165,6 +175,7 @@ export default async function ProductPage({ params }: Props) {
             priceCurrency: 'CNY',
             availability: 'https://schema.org/InStock',
             url: `${SITE}/${locale}/products/${slug}`,
+            seller: { '@type': 'Organization', name: 'Jinan DEDA Auto Parts Co., Ltd.' },
           },
         }
       : {}),
@@ -184,7 +195,7 @@ export default async function ProductPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }}
       />
 
-      {brand === '铁流' && (
+      {(
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           '@context': 'https://schema.org', '@type': 'FAQPage',
           mainEntity: (locale === 'zh' ? [
@@ -363,7 +374,7 @@ export default async function ProductPage({ params }: Props) {
         )}
 
         {/* 铁流试点FAQ模板(2026-12-15 Bill批)：价格/付款/询价口径统一，MOQ未批不写死 */}
-        {brand === '铁流' && (
+        {(
           <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
             <h2 className="text-sm font-semibold text-gray-700 mb-4">FAQ</h2>
             <dl className="space-y-4 text-sm">
