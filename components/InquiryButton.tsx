@@ -8,9 +8,10 @@ import { addInquiryItem, type InquiryItem } from '@/lib/inquiryStore'
 interface Props {
   item: InquiryItem
   compact?: boolean
+  intent?: boolean
 }
 
-export default function InquiryButton({ item, compact = false }: Props) {
+export default function InquiryButton({ item, compact = false, intent = false }: Props) {
   const t = useTranslations('product')
   const [state, setState] = useState<'idle' | 'added'>('idle')
 
@@ -28,7 +29,7 @@ export default function InquiryButton({ item, compact = false }: Props) {
         href="/inquiry"
         className={`${compact ? 'text-xs px-2 py-1' : 'text-sm px-3 py-1.5'} inline-flex items-center gap-1 rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition`}
       >
-        {t('added')}
+        {intent ? t('addedIntent') : t('added')}
       </Link>
     )
   }
@@ -39,7 +40,7 @@ export default function InquiryButton({ item, compact = false }: Props) {
       onClick={handleAdd}
       className={`${compact ? 'text-xs px-2 py-1' : 'text-sm px-3 py-1.5'} inline-flex items-center gap-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 active:scale-95 transition`}
     >
-      {t('addInquiry')}
+      {intent ? t('addIntent') : t('addInquiry')}
     </button>
   )
 }

@@ -100,13 +100,16 @@ export interface FormInquiryNotice {
   message?: string
   count: number
   slugs: string[]
+  orderNo?: string
+  totalExTax?: number
 }
 
 /** 表单询价（多为国外客户）：邮件为主 + 企微同步推 */
 export async function notifyFormInquiry(n: FormInquiryNotice): Promise<void> {
   const lines = n.slugs.map((s) => `<li>${esc(s)}</li>`).join('')
   const html = [
-    `<h2>🛒 新表单询价（${n.count} 个产品）</h2>`,
+    `<h2>🛒 新意向单/询价 ${n.orderNo ?? ''}（${n.count} 个产品）</h2>`,
+    n.totalExTax ? `<p><b>货款合计(不含税):</b> ¥${n.totalExTax.toFixed(2)}，运费/库存逐单确认，先款后货</p>` : '',
     `<p><b>姓名:</b> ${esc(n.name)}<br/>`,
     `<b>邮箱:</b> ${esc(n.email)}<br/>`,
     n.phone ? `<b>电话/微信:</b> ${esc(n.phone)}${customerWaLink(n.phone) ? ` <a href="${customerWaLink(n.phone)}">WhatsApp回复</a>` : ''}<br/>` : '',

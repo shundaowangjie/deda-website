@@ -30,6 +30,7 @@ function getClientIp(req: NextRequest): string {
 interface IncomingItem {
   slug?: string
   name_en?: string
+  qty?: number
 }
 
 export async function POST(req: NextRequest) {
@@ -76,18 +77,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: '请至少选择一个产品' }, { status: 400 })
   }
 
+  const qtyBySlug = new Map<string, number>()
+  for (const i of items) {
+    if (typeof i?.slug === 'string') {
+      const q = typeof i.qty === 'number' && Number.isFinite(i.qty) ? Math.floor(i.qty) : 1
+      qtyBySlug.set(i.slug.trim().slice(0, 120), Math.max(1, Math.min(q, 1000000)))
+    }
+  }
+  const now = new Date()
+  const orderNo = `DEDA-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+
   try {
     const supabase = getSupabase()
 
     // slug → product id 映射
     const { data: products } = await supabase
       .from('products')
-      .select('id, slug')
+      .select('id, slug, price')
       .in('slug', slugs)
     const idBySlug = new Map<string, string>()
+    const priceBySlug = new Map<string, number>()
     for (const p of products || []) {
       idBySlug.set((p as { slug: string }).slug, (p as { id: string }).id)
+      const pr = (p as { price?: number | null }).price
+      if (pr != null && Number(pr) > 0) priceBySlug.set((p as { slug: string }).slug, Number(pr))
     }
+    const totalExTax = slugs.reduce((a, slug) => a + (priceBySlug.get(slug) ?? 0) * (qtyBySlug.get(slug) ?? 1), 0)
+    const orderNote = `[${orderNo}] ` + slugs.map((slug) => `${slug} x${qtyBySlug.get(slug) ?? 1}${priceBySlug.has(slug) ? ` @¥${priceBySlug.get(slug)}(ex-tax)` : ''}`).join('; ') + (totalExTax > 0 ? ` | Goods total ex-tax ¥${totalExTax.toFixed(2)}; freight/tax/stock to confirm; payment before shipment` : '')
 
     const rows = slugs.map((slug) => ({
       product_id: idBySlug.get(slug) || null,
@@ -96,8 +112,8 @@ export async function POST(req: NextRequest) {
       phone: phone || null,
       company: company || null,
       country: country || null,
-      quantity: quantity || null,
-      message: message || null,
+      quantity: qtyBySlug.get(slug) ?? quantity ?? null,
+      message: message ? `${orderNote}\n${message}` : orderNote,
       source: 'form',
       ip_hash: hashIp(getClientIp(req)),
       spam_score: 0,
@@ -123,9 +139,11 @@ export async function POST(req: NextRequest) {
       message,
       count: rows.length,
       slugs,
+      orderNo,
+      totalExTax,
     }).catch(() => {})
 
-    return NextResponse.json({ ok: true, count: rows.length })
+    return NextResponse.json({ ok: true, count: rows.length, orderNo, totalExTax })
   } catch (e) {
     const msg = e instanceof Error && e.message.includes('环境变量') ? '服务暂不可用' : '服务器错误'
     return NextResponse.json({ ok: false, error: msg }, { status: 500 })
