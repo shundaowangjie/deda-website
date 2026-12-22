@@ -61,6 +61,8 @@ export async function GET(req: NextRequest) {
     if (error) throw error
     const items = (data || []).map((r: Record<string, unknown>) => ({
       ...r,
+      email: typeof r.email === 'string' ? r.email : '',
+      created_at: typeof r.created_at === 'string' ? r.created_at : '',
       is_test: isTestInquiry(r as { email?: string; name?: string; message?: string; spam_score?: number }),
       inquiry_no: extractInquiryNo(r.message as string),
       followup: followupBucket(r.created_at as string, r.status as string),
