@@ -101,10 +101,12 @@
     "packaging": "Packaging",
     "crossReference": "Cross-reference numbers",
     "pendingVerify": "To be verified",
-    "moqNote": "Confirm by inquiry"
+    "moqNote": "Confirm by inquiry",
+    "addIntent": "+ Add to order list",
+    "addedIntent": "✓ Added · Checkout"
   },
   "inquiry": {
-    "title": "Inquiry List",
+    "title": "Order / Inquiry List",
     "subtitle": "Leave your contact details and we will quote promptly (by WeChat / phone / email)",
     "backCatalog": "← Back to catalog",
     "selected": "Selected products",
@@ -127,18 +129,25 @@
     "message": "Message",
     "messagePlaceholder": "Truck model, special requirements, etc. (optional)",
     "submitting": "Submitting...",
-    "submit": "Submit inquiry ({count} products)",
+    "submit": "Submit order / inquiry ({count} products)",
     "consent": "By submitting you agree to be contacted by email or phone regarding your quotation",
     "errNoItems": "Please add at least one product first",
     "errRequired": "Please fill in your name and email (required)",
     "errEmail": "Invalid email address",
     "errSubmit": "Submission failed, please try again later",
     "errNetwork": "Network error, please try again later",
-    "successTitle": "Inquiry submitted",
+    "successTitle": "Order / inquiry submitted",
     "successReceived": "We have received your inquiry for {count} products",
     "successNote": "We will contact you within 24 hours by email or phone",
     "continueShopping": "Continue browsing",
-    "newInquiry": "Submit another inquiry"
+    "newInquiry": "Submit another inquiry",
+    "qty": "Qty",
+    "unitPrice": "Unit price (ex-tax)",
+    "subtotal": "Subtotal (ex-tax)",
+    "totalExTax": "Goods total (ex-tax)",
+    "freightNote": "Freight, tax and stock confirmed per order before payment. Payment before shipment.",
+    "orderNo": "Order No.",
+    "paymentGuide": "View payment instructions"
   },
   "about": {
     "title": "About Us | DEDA Auto Parts",
@@ -351,5 +360,17 @@
     "intro": "This column lists all {total} Tieliu clutch discs and pressure plate assemblies in our catalog, covering HOWO, Dongfeng Tianlong, FAW Jiefang, Foton Auman, CAMC and other heavy trucks. Prices are shown ex-tax; open a product for details or to request a quote.",
     "all": "All",
     "description": "Tieliu clutch discs and pressure plate assemblies for HOWO, Dongfeng Tianlong, FAW Jiefang, Foton Auman and other heavy trucks — prices ex-tax."
+  },
+  "paymentPage": {
+    "title": "Payment Instructions",
+    "intro": "Prices are ex-tax. Payment before shipment. Freight is confirmed per order.",
+    "step1": "1. Submit the order list and keep your order number.",
+    "step2": "2. We confirm stock, freight and the final amount for your order.",
+    "step3": "3. Pay only after confirmation, quoting the order number.",
+    "qrTitle": "WeChat / Alipay",
+    "qrNote": "Scan-to-pay QR codes below are for confirmed orders only. Confirm the amount with sales first.",
+    "intlTitle": "Bank transfer (T/T) / PayPal",
+    "intlNote": "Confirmed per order — please contact sales with your order number for payment details. Do not pay to details from any other source.",
+    "contact": "WhatsApp +86 17661969056 · info@dedaautoparts.com"
   }
 }

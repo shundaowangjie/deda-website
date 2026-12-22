@@ -101,10 +101,12 @@
     "packaging": "包装",
     "crossReference": "替换品牌编号",
     "pendingVerify": "待核实",
-    "moqNote": "以询价确认为准"
+    "moqNote": "以询价确认为准",
+    "addIntent": "+ 加入意向单",
+    "addedIntent": "✓ 已加入 · 去结算"
   },
   "inquiry": {
-    "title": "询价单",
+    "title": "意向单 / 询价清单",
     "subtitle": "填写联系方式，我们尽快为您报价（支持微信 / 电话 / 邮件回复）",
     "backCatalog": "← 返回产品目录",
     "selected": "已选产品",
@@ -127,18 +129,25 @@
     "message": "留言备注",
     "messagePlaceholder": "车型、特殊要求等（选填）",
     "submitting": "提交中...",
-    "submit": "提交询价（{count} 个产品）",
+    "submit": "提交意向单 / 询价（{count}个产品）",
     "consent": "提交即表示同意我们通过邮箱 / 电话与您联系报价",
     "errNoItems": "请先添加至少一个产品",
     "errRequired": "请填写姓名和邮箱（必填）",
     "errEmail": "邮箱格式不正确",
     "errSubmit": "提交失败，请稍后重试",
     "errNetwork": "网络异常，请稍后重试",
-    "successTitle": "询价提交成功",
+    "successTitle": "意向单 / 询价已提交",
     "successReceived": "已收到 {count} 个产品的询价",
     "successNote": "我们将在 24 小时内通过邮箱或电话与您联系",
     "continueShopping": "继续浏览产品",
-    "newInquiry": "再提交一单"
+    "newInquiry": "再提交一单",
+    "qty": "数量",
+    "unitPrice": "单价(不含税)",
+    "subtotal": "小计(不含税)",
+    "totalExTax": "货款合计(不含税)",
+    "freightNote": "运费、税费与库存逐单确认后付款。先款后货。",
+    "orderNo": "订单号",
+    "paymentGuide": "查看付款说明"
   },
   "about": {
     "title": "关于我们 | DEDA Auto Parts",
@@ -351,5 +360,17 @@
     "intro": "本栏目收录库内铁流离合器片与压盘总成共 {total} 款，覆盖 HOWO、东风天龙、解放、欧曼、华菱星马等重卡；价格为不含税价，点开产品可查看详情、询价。",
     "all": "全部",
     "description": "铁流离合器片与压盘总成：覆盖 HOWO、东风天龙、解放、欧曼等重卡，价格不含税。"
+  },
+  "paymentPage": {
+    "title": "付款说明",
+    "intro": "价格不含税。先款后货。运费逐单确认。",
+    "step1": "1. 提交意向单，保留订单号。",
+    "step2": "2. 我方确认库存、运费与最终金额。",
+    "step3": "3. 确认后再付款，付款备注订单号。",
+    "qrTitle": "微信 / 支付宝",
+    "qrNote": "下方收款码仅用于已确认订单，付款前先与销售确认金额。",
+    "intlTitle": "电汇(T/T) / PayPal",
+    "intlNote": "按单确认——请带订单号联系销售获取付款信息，勿向其他来源提供的账户付款。",
+    "contact": "WhatsApp +86 17661969056 · info@dedaautoparts.com"
   }
 }

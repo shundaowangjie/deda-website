@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import PaymentMethods from '@/components/PaymentMethods'
-import { getInquiryList, removeInquiryItem, clearInquiryList, type InquiryItem } from '@/lib/inquiryStore'
+import { getInquiryList, removeInquiryItem, clearInquiryList, updateInquiryQty, type InquiryItem } from '@/lib/inquiryStore'
 
 interface FormState {
   name: string
@@ -34,7 +34,7 @@ export default function InquiryPage() {
   const [hp, setHp] = useState('') // honeypot
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ count: number } | null>(null)
+  const [done, setDone] = useState<{ count: number; orderNo?: string } | null>(null)
 
   useEffect(() => {
     setItems(getInquiryList())
@@ -76,7 +76,7 @@ export default function InquiryPage() {
           quantity: form.quantity ? parseInt(form.quantity, 10) : undefined,
           message: form.message.trim() || undefined,
           hp,
-          items: items.map((i) => ({ slug: i.slug, name_en: i.name_en })),
+          items: items.map((i) => ({ slug: i.slug, name_en: i.name_en, qty: i.qty ?? 1 })),
         }),
       })
       const data = await res.json()
@@ -87,7 +87,7 @@ export default function InquiryPage() {
       }
       clearInquiryList()
       setItems([])
-      setDone({ count: data.count })
+      setDone({ count: data.count, orderNo: data.orderNo })
     } catch {
       setError(t('errNetwork'))
     }
@@ -103,7 +103,11 @@ export default function InquiryPage() {
           <p className="text-gray-600 mb-1">
             {t('successReceived', { count: done.count })}
           </p>
-          <p className="text-gray-500 text-sm mb-8">{t('successNote')}</p>
+          {done.orderNo && (
+            <p className="text-gray-900 font-mono font-semibold mb-1">{t('orderNo')}: {done.orderNo}</p>
+          )}
+          <p className="text-gray-500 text-sm mb-4">{t('successNote')}</p>
+          <Link href="/payment" className="block text-blue-600 hover:text-blue-800 text-sm mb-8">{t('paymentGuide')}</Link>
           <div className="flex flex-col gap-3">
             <Link
               href="/products"
@@ -170,6 +174,16 @@ export default function InquiryPage() {
                       {item.sku ? `SKU: ${item.sku}` : ''}
                     </div>
                   </div>
+                  <div className="shrink-0 flex items-center gap-2">
+                    <label className="text-xs text-gray-500">{t('qty')}
+                      <input type="number" min={item.moq ?? 1} value={item.qty ?? 1}
+                        onChange={(e) => setItems(updateInquiryQty(item.slug, parseInt(e.target.value, 10) || 1))}
+                        className="ml-1 w-20 border border-gray-300 rounded px-2 py-1 text-sm" />
+                    </label>
+                    {item.price != null && (
+                      <span className="text-sm text-gray-700 whitespace-nowrap">¥{item.price} × {item.qty ?? 1} = <b>¥{(item.price * (item.qty ?? 1)).toFixed(2)}</b></span>
+                    )}
+                  </div>
                   <button
                     onClick={() => setItems(removeInquiryItem(item.slug))}
                     className="shrink-0 text-sm text-red-500 hover:text-red-700 px-2 py-1"
@@ -179,6 +193,13 @@ export default function InquiryPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {items.some((i) => i.price != null) && (
+            <div className="mt-4 pt-4 border-t border-gray-100 text-right">
+              <div className="font-semibold text-gray-900">{t('totalExTax')}: ¥{items.reduce((a, i) => a + (i.price ?? 0) * (i.qty ?? 1), 0).toFixed(2)}</div>
+              <p className="text-xs text-gray-400 mt-1">{t('freightNote')}</p>
+              <Link href="/payment" className="text-sm text-blue-600 hover:text-blue-800">{t('paymentGuide')}</Link>
+            </div>
           )}
         </section>
 

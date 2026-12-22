@@ -254,12 +254,15 @@ export default async function ProductPage({ params }: Props) {
           </div>
           <div className="shrink-0 mt-2">
             <InquiryButton
+              intent={price != null && Number(price) > 0 && !!imgExt}
               item={{
                 slug,
                 name_en,
                 name_zh: name_zh || undefined,
                 oem_number: oem_number || undefined,
                 sku,
+                price: price != null && Number(price) > 0 && imgExt ? Number(price) : undefined,
+                moq: moq != null ? Number(moq) : undefined,
               }}
             />
           </div>
