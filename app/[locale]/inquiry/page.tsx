@@ -34,7 +34,7 @@ export default function InquiryPage() {
   const [hp, setHp] = useState('') // honeypot
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ count: number; orderNo?: string } | null>(null)
+  const [done, setDone] = useState<{ count: number; orderNo?: string; receiptSent?: boolean } | null>(null)
 
   useEffect(() => {
     setItems(getInquiryList())
@@ -87,7 +87,7 @@ export default function InquiryPage() {
       }
       clearInquiryList()
       setItems([])
-      setDone({ count: data.count, orderNo: data.orderNo })
+      setDone({ count: data.count, orderNo: data.inquiryNo || data.orderNo, receiptSent: !!data.receiptSent })
     } catch {
       setError(t('errNetwork'))
     }
@@ -106,6 +106,7 @@ export default function InquiryPage() {
           {done.orderNo && (
             <p className="text-gray-900 font-mono font-semibold mb-1">{t('orderNo')}: {done.orderNo}</p>
           )}
+          {done.receiptSent && <p className="text-gray-500 text-sm mb-1">{t('receiptSent')}</p>}
           <p className="text-gray-500 text-sm mb-4">{t('successNote')}</p>
           <Link href="/payment" className="block text-blue-600 hover:text-blue-800 text-sm mb-8">{t('paymentGuide')}</Link>
           <div className="flex flex-col gap-3">

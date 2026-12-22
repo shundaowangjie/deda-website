@@ -3,5 +3,6 @@
   "outputDirectory": ".next",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "regions": ["hkg1"]
+  "regions": ["hkg1"],
+  "crons": [{ "path": "/api/cron/inquiry-followup", "schedule": "0 1 * * *" }]
 }

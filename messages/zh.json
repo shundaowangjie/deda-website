@@ -147,7 +147,8 @@
     "totalExTax": "货款合计(不含税)",
     "freightNote": "运费、税费与库存逐单确认后付款。先款后货。",
     "orderNo": "订单号",
-    "paymentGuide": "查看付款说明"
+    "paymentGuide": "查看付款说明",
+    "receiptSent": "确认邮件已发送，内含询盘号。"
   },
   "about": {
     "title": "关于我们 | DEDA Auto Parts",

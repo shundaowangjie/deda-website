@@ -147,7 +147,8 @@
     "totalExTax": "Goods total (ex-tax)",
     "freightNote": "Freight, tax and stock confirmed per order before payment. Payment before shipment.",
     "orderNo": "Order No.",
-    "paymentGuide": "View payment instructions"
+    "paymentGuide": "View payment instructions",
+    "receiptSent": "A confirmation email with your inquiry number has been sent."
   },
   "about": {
     "title": "About Us | DEDA Auto Parts",
