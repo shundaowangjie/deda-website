@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createHash } from 'crypto'
-import { notifyFormInquiry } from '@/lib/notify'
+import { notifyFormInquiry, sendInquiryReceipt } from '@/lib/notify'
+import { isTestInquiry } from '@/lib/inquiryMeta'
 
 export const dynamic = 'force-dynamic'
 
@@ -84,6 +85,7 @@ export async function POST(req: NextRequest) {
       qtyBySlug.set(i.slug.trim().slice(0, 120), Math.max(1, Math.min(q, 1000000)))
     }
   }
+  const isTest = isTestInquiry({ email, name, message })
   const now = new Date()
   const orderNo = `DEDA-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
@@ -113,10 +115,10 @@ export async function POST(req: NextRequest) {
       company: company || null,
       country: country || null,
       quantity: qtyBySlug.get(slug) ?? quantity ?? null,
-      message: message ? `${orderNote}\n${message}` : orderNote,
+      message: `${isTest ? '[TEST] ' : ''}${orderNote}${message ? `\n${message}` : ''}`,
       source: 'form',
       ip_hash: hashIp(getClientIp(req)),
-      spam_score: 0,
+      spam_score: isTest ? 100 : 0,
       status: 'new',
     }))
 
@@ -128,8 +130,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // 通知销售（邮件为主+企微同步，失败不影响已提交的结果）
-    await notifyFormInquiry({
+    // 测试单：入库留痕但不通知销售、不发回执、不计有效统计
+    let receiptSent = false
+    if (!isTest) {
+      const receipt = await sendInquiryReceipt({
+        name, email, inquiryNo: orderNo, count: rows.length, slugs, totalExTax,
+      }).catch(() => ({ ok: false }))
+      receiptSent = receipt.ok
+    }
+    if (!isTest) await notifyFormInquiry({
       name,
       email,
       phone,
@@ -143,7 +152,7 @@ export async function POST(req: NextRequest) {
       totalExTax,
     }).catch(() => {})
 
-    return NextResponse.json({ ok: true, count: rows.length, orderNo, totalExTax })
+    return NextResponse.json({ ok: true, count: rows.length, orderNo, inquiryNo: orderNo, totalExTax, receiptSent, isTest })
   } catch (e) {
     const msg = e instanceof Error && e.message.includes('环境变量') ? '服务暂不可用' : '服务器错误'
     return NextResponse.json({ ok: false, error: msg }, { status: 500 })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { timingSafeEqual } from 'crypto'
+import { isTestInquiry, extractInquiryNo, followupBucket } from '@/lib/inquiryMeta'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,13 +53,31 @@ export async function GET(req: NextRequest) {
     }
     let q = client
       .from('rfq_inquiries')
-      .select('id, created_at, name, email, phone, company, country, quantity, message, product_id, status')
+      .select('id, created_at, name, email, phone, company, country, quantity, message, product_id, status, spam_score')
       .order('created_at', { ascending: false })
       .limit(200)
     if (status) q = q.eq('status', status)
     const { data, error } = await q
     if (error) throw error
-    return NextResponse.json({ ok: true, items: data || [], limited })
+    const items = (data || []).map((r: Record<string, unknown>) => ({
+      ...r,
+      is_test: isTestInquiry(r as { email?: string; name?: string; message?: string; spam_score?: number }),
+      inquiry_no: extractInquiryNo(r.message as string),
+      followup: followupBucket(r.created_at as string, r.status as string),
+    }))
+    // 统计口径：有效=剔除测试单；同一询盘号多行只计一单
+    const seen = new Set<string>()
+    let valid = 0, test = 0, overdue24 = 0, overdue72 = 0
+    for (const it of items) {
+      const key = it.inquiry_no || `${it.email}|${it.created_at}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (it.is_test) { test++; continue }
+      valid++
+      if (it.followup === 'overdue72') overdue72++
+      else if (it.followup === 'overdue24') overdue24++
+    }
+    return NextResponse.json({ ok: true, items, limited, stats: { valid, test, overdue24, overdue72, sampleRows: items.length } })
   } catch (e) {
     const msg = e instanceof Error ? e.message : '查询失败'
     return NextResponse.json({ ok: false, error: msg }, { status: 500 })
