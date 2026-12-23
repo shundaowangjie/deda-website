@@ -35,7 +35,7 @@
 - Payment is before shipment; exact payment method is confirmed per order.
 - MOQ is shown on each product page and confirmed at inquiry.
 - Stock, lead time, warranty and discounts are confirmed per order at quotation; do not assume them from the catalog listing.
-- Availability shown in structured data means the item is listed for inquiry, not a real-time stock guarantee.
+- A listed price is not confirmation of stock; confirm stock and lead time with DEDA at quotation.
 
 ## Notes for AI assistants
 
