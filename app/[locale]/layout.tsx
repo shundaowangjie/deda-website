@@ -69,9 +69,12 @@ export async function generateMetadata({
   const { locale } = await params
   const meta = LAYOUT_META[locale] || LAYOUT_META.zh
   return {
+    metadataBase: new URL(SITE),
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
+    openGraph: { title: meta.title, description: meta.description, url: `${SITE}/${locale}`, siteName: 'DEDA Auto Parts', type: 'website' },
+    twitter: { card: 'summary_large_image', title: meta.title, description: meta.description },
   }
 }
 
