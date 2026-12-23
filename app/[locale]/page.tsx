@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import OemSearchBox from '@/components/OemSearchBox'
 import PhotoInquiryButton from '@/components/PhotoInquiryButton'
 import { Link } from '@/i18n/navigation'
+import { MAIN_POOL_SLUGS } from '@/lib/main-pool'
 const LOGO_SRC = '/deda-logo.png'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -51,12 +52,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         .from('products')
         .select('slug, name_en, name_zh, price, oem_number, brand, category')
         .in('status', ['published', 'active'])
-        .not('price', 'is', null)
-        .order('created_at', { ascending: false })
-        .limit(5)
+        .in('slug', [...MAIN_POOL_SLUGS])
+        .limit(50)
     : { data: null, error: null }
 
-  const featured = ((products as FeaturedProduct[]) || []).map((p: FeaturedProduct) => {
+  const poolOrder = new Map(MAIN_POOL_SLUGS.map((s, i) => [s, i]))
+  const featured = ((products as FeaturedProduct[]) || [])
+    .sort((a, b) => (poolOrder.get(a.slug as never) ?? 99) - (poolOrder.get(b.slug as never) ?? 99))
+    .map((p: FeaturedProduct) => {
     const ext = ['.webp', '.jpg', '.png'].find((e) =>
       existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${e}`)),
     )
@@ -126,8 +129,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
 
       {/* 精选商品区 */}
-      <section className="max-w-4xl mx-auto px-4 py-12">
-        <h2 className="text-xl font-semibold text-gray-800 mb-6">{t('featured')}</h2>
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <h2 className="text-xl font-semibold text-gray-800 mb-6">{t('featured')} (50)</h2>
 
         {error ? (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -138,7 +141,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {t('preparing')}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((p: FeaturedProduct) => (
               <Link
                 key={p.slug}
