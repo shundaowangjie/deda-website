@@ -54,10 +54,10 @@ export default async function BrandPage({
 
   const counts = await getPricedVehicleModelCounts()
 
-  // 通用入口：vehicle_model='通用'＋待归类（未映射）件
+  // 通用入口：vehicle_model='通用'＋待归类（未映射＋空值）件
   if (brandId === UNIVERSAL_ID) {
     const values = universalVehicleValues(counts)
-    const { products, total } = await fetchBrandProducts(values, pageNum)
+    const { products, total } = await fetchBrandProducts(values, pageNum, BRAND_PAGE_SIZE, true)
     return (
       <main className="min-h-screen bg-gray-50">
         <header className="bg-white border-b border-gray-200">
