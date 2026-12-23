@@ -1,15 +1,15 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-// The existing pilot KV namespace must be supplied by its authorized owner.
-// An unbound KV declaration is allowed ONLY for an explicit local build;
-// never let a CI deployment implicitly provision a new namespace.
+// Existing pilot KV namespace, verified and supplied by Bill.
+// Pin the same namespace in every build; never provision or substitute a KV.
 const localOnly = process.env.VINEXT_LOCAL_BUILD === "1";
-const kvId = process.env.VINEXT_KV_NAMESPACE_ID?.trim();
+const kvId = "c14023b35e374228ae241248c73bfbe9";
+const configuredKvId = process.env.VINEXT_KV_NAMESPACE_ID?.trim();
 if (localOnly && process.env.CI) {
   throw new Error("VINEXT_LOCAL_BUILD is for local builds only.");
 }
-if (!localOnly && !/^[0-9a-f]{32}$/i.test(kvId ?? "")) {
-  throw new Error("VINEXT_KV_NAMESPACE_ID must be the verified existing pilot KV namespace ID.");
+if (!/^[0-9a-f]{32}$/i.test(kvId) || (configuredKvId && configuredKvId !== kvId)) {
+  throw new Error("VINEXT_KV_CACHE must use the verified existing pilot KV namespace ID; overrides are not allowed.");
 }
 if (!localOnly && process.env.VINEXT_DEPLOY_APPROVED !== "1") {
   throw new Error("Deployment is blocked until separately approved by Bill.");
@@ -27,7 +27,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      VINEXT_KV_CACHE: localOnly ? bindings.kv() : bindings.kv({ id: kvId! }),
+      VINEXT_KV_CACHE: bindings.kv({ id: kvId }),
     },
   }),
 });
