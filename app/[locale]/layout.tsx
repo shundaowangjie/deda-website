@@ -73,8 +73,8 @@ export async function generateMetadata({
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
-    openGraph: { title: meta.title, description: meta.description, url: `${SITE}/${locale}`, siteName: 'DEDA Auto Parts', type: 'website' },
-    twitter: { card: 'summary_large_image', title: meta.title, description: meta.description },
+    openGraph: { title: meta.title, description: meta.description, url: `${SITE}/${locale}`, siteName: 'DEDA Auto Parts', type: 'website', images: [{ url: `${SITE}/og-image.png`, width: 1200, height: 630, alt: 'DEDA Auto Parts' }] },
+    twitter: { card: 'summary_large_image', title: meta.title, description: meta.description, images: [`${SITE}/og-image.png`] },
   }
 }
 
