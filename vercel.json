@@ -4,5 +4,7 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": ["hkg1"],
-  "crons": [{ "path": "/api/cron/inquiry-followup", "schedule": "0 1 * * *" }]
+  "crons": [{ "path": "/api/cron/inquiry-followup", "schedule": "0 1 * * *" }],
+  "ignoreCommand": "printf '%s\\n' \"${VERCEL_GIT_COMMIT_MESSAGE:-}\" | grep -Fq '[deda-pilot65-no-vercel]' || git log -1 --format=%B | grep -Fq '[deda-pilot65-no-vercel]'",
+  "git": { "deploymentEnabled": { "pilot/vinext-cloudflare-config": false } }
 }

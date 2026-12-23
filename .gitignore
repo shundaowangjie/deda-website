@@ -10,3 +10,5 @@ dist-ssr
 .env.wecom.generated
 .env.*.generated
 .env.local*
+.vinext/
+.cloudflare/
