@@ -11,6 +11,7 @@
     "brands": "Brands"
   },
   "footer": {
+    "faq": "FAQ",
     "landline": "0531-85737222 (Office)",
     "mobileWechat": "15169121111 (Mobile / WeChat)",
     "sales": "Sales Consultant: Su Meng",
@@ -373,5 +374,34 @@
     "intlTitle": "Bank transfer (T/T) / PayPal",
     "intlNote": "Confirmed per order — please contact sales with your order number for payment details. Do not pay to details from any other source.",
     "contact": "WhatsApp +86 17661969056 · info@dedaautoparts.com"
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "description": "Answers to common questions about DEDA’s heavy-truck parts catalog, quotations, shipping and payment.",
+    "inquiry": "Submit an inquiry",
+    "catalog": "Browse the catalog",
+    "payment": "Payment instructions",
+    "items": [
+      {
+        "question": "How many heavy-truck parts are listed in the DEDA catalog?",
+        "answer": "The catalog listed 16,441 items as of December 2026. You can search by OE number, SKU, brand or truck/engine model. The live catalog is authoritative; a listing does not confirm stock."
+      },
+      {
+        "question": "Can I see a reference price and product photo before ordering?",
+        "answer": "As of 22 December 2026, 516 catalog items had both a reference price and a product photo. Listed prices are in CNY and exclude tax; freight is quoted separately per order. Items without a listed price are quoted on inquiry."
+      },
+      {
+        "question": "How do I request a quotation, and how soon will DEDA reply?",
+        "answer": "Send the OE number or a product photo, quantity and destination country via WhatsApp (+86 176 6196 9056) or the inquiry page. DEDA’s published service commitment is to reply within 1 hour; stock, price and minimum order quantity are confirmed when you inquire."
+      },
+      {
+        "question": "How long does DEDA take to dispatch an overseas order?",
+        "answer": "DEDA’s published service target is same-day dispatch in China and overseas dispatch within 7 days. This is dispatch, not delivery. Confirm stock, lead time and freight for your specific order when requesting a quotation."
+      },
+      {
+        "question": "How do I pay for a confirmed order?",
+        "answer": "Follow the 3 published payment steps: submit your order list and keep the order number; wait for DEDA to confirm stock, freight and the final amount; then pay with the order number as reference. Payment is before shipment; the payment method is confirmed per order."
+      }
+    ]
   }
 }

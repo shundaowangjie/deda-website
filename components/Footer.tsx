@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 
 export default function Footer() {
   const t = useTranslations('footer')
@@ -21,7 +22,7 @@ export default function Footer() {
             <p className="text-gray-500 text-xs mt-1">
               Shop 15C-150, Quanli Auto Parts City, No. 15 Lanxiang Road, Tianqiao District, Jinan, Shandong, China
             </p>
-            <p className="text-gray-600 mt-2 flex sm:justify-end gap-4">
+            <p className="text-gray-600 mt-2 flex flex-wrap sm:justify-end gap-4">
               <a
                 href="https://wa.me/8617661969056?text=Hello%20DEDA%2C%20I%20would%20like%20a%20quote%20for%20heavy%20truck%20parts.%20OE%20number%2Fphoto%3A%20"
                 target="_blank"
@@ -38,6 +39,9 @@ export default function Footer() {
               >
                 {t('facebook')}
               </a>
+              <Link href="/faq" className="text-blue-700 hover:text-blue-800">
+                {t('faq')}
+              </Link>
             </p>
           </div>
         </div>
