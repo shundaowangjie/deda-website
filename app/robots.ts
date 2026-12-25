@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: '*', allow: '/' },
-      { userAgent: ['OAI-SearchBot', 'Googlebot', 'Bingbot', 'Claude-SearchBot', 'PerplexityBot'], allow: '/' },
+      { userAgent: ['OAI-SearchBot', 'Googlebot', 'Bingbot', 'Claude-SearchBot', 'PerplexityBot', 'GPTBot', 'ClaudeBot'], allow: '/' },
     ],
     sitemap: `${SITE}/sitemap.xml`,
   }

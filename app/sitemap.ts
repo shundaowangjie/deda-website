@@ -1,6 +1,7 @@
 import { tryGetSupabase } from '@/lib/supabase'
 import type { MetadataRoute } from 'next'
 import { BRANDS, UNIVERSAL_ID } from '@/lib/brands'
+import { MAIN_POOL_SLUGS } from '@/lib/main-pool'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -93,14 +94,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await fetchAllProductSlugs()
 
   // Match the product detail page's priced + primary static image criterion.
-  // Stable slug order from the existing keyset pagination; no invented OE list.
+  // All eligible products receive the same priority; homepage list controls ordering only.
   const preferred = data.filter((p) => p.price != null && Number(p.price) > 0 &&
     ['.webp', '.jpg', '.png'].some((ext) =>
       existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${ext}`)),
     ))
   const preferredSlugs = new Set(preferred.map((p) => p.slug))
-  const first50 = new Set(preferred.slice(0, 50).map((p) => p.slug))
-  const ordered = [...preferred, ...data.filter((p) => !preferredSlugs.has(p.slug))]
+  const bySlug = new Map(data.map((p) => [p.slug, p]))
+  const featured = MAIN_POOL_SLUGS.flatMap((slug) => {
+    const product = bySlug.get(slug)
+    return product ? [product] : []
+  })
+  const featuredSlugs = new Set<string>(featured.map((p) => p.slug))
+  const missing = MAIN_POOL_SLUGS.filter((slug) => !bySlug.has(slug))
+  const outsidePool = MAIN_POOL_SLUGS.filter((slug) => bySlug.has(slug) && !preferredSlugs.has(slug))
+  if (missing.length || outsidePool.length || preferred.length !== 516) {
+    console.warn('[sitemap] pool audit', { eligible: preferred.length, missing, outsidePool })
+  }
+  const ordered = [
+    ...featured,
+    ...preferred.filter((p) => !featuredSlugs.has(p.slug)),
+    ...data.filter((p) => !preferredSlugs.has(p.slug) && !featuredSlugs.has(p.slug)),
+  ]
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { path: '/', priority: 1, changeFrequency: 'daily' as const },
@@ -127,8 +142,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return {
       url: localeUrl('zh', path),
       lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
-      changeFrequency: first50.has(p.slug) ? 'daily' : 'weekly',
-      priority: first50.has(p.slug) ? 1.0 : 0.6,
+      changeFrequency: preferredSlugs.has(p.slug) ? 'daily' : 'weekly',
+      priority: preferredSlugs.has(p.slug) ? 1.0 : 0.6,
       alternates: alternates(path),
     }
   })
