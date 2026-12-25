@@ -1,5 +1,8 @@
 import { tryGetSupabase } from '@/lib/supabase'
 import type { MetadataRoute } from 'next'
+import { BRANDS, UNIVERSAL_ID } from '@/lib/brands'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 export const revalidate = 3600
 
@@ -23,7 +26,7 @@ function alternates(path: string) {
 }
 
 async function fetchAllProductSlugs(): Promise<
-  { slug: string; updated_at: string | null }[]
+  { slug: string; updated_at: string | null; price: number | string | null }[]
 > {
   const supabase = tryGetSupabase()
   if (!supabase) return []
@@ -49,22 +52,22 @@ async function fetchAllProductSlugs(): Promise<
   // 导致的跨页重复/丢行（旧 offset 写法实测丢 1713 款）；
   // 逐页与整体均带重试防构建期瞬态失败
   for (let attempt = 0; attempt < 3; attempt++) {
-    const all: { slug: string; updated_at: string | null }[] = []
+    const all: { slug: string; updated_at: string | null; price: number | string | null }[] = []
     let lastSlug = ''
     let failed = false
     for (;;) {
-      let rows: { slug: string; updated_at: string | null }[] | null = null
+      let rows: { slug: string; updated_at: string | null; price: number | string | null }[] | null = null
       for (let i = 0; i < 3; i++) {
         const { data, error } = await supabase
           .from('products')
-          .select('slug, updated_at')
+          .select('slug, updated_at, price')
           .in('status', ['published', 'active'])
           .gt('slug', lastSlug)
           .order('slug', { ascending: true })
           .limit(PAGE_SIZE)
         if (!error && data) {
           rows =
-            (data as { slug: string; updated_at: string | null }[]) || []
+            (data as { slug: string; updated_at: string | null; price: number | string | null }[]) || []
           break
         }
         await sleep(1000)
@@ -73,7 +76,7 @@ async function fetchAllProductSlugs(): Promise<
         failed = true
         break
       }
-      for (const r of rows) all.push({ slug: r.slug, updated_at: r.updated_at })
+      for (const r of rows) all.push({ slug: r.slug, updated_at: r.updated_at, price: r.price })
       if (rows.length < PAGE_SIZE) break
       lastSlug = rows[rows.length - 1].slug
     }
@@ -89,6 +92,16 @@ async function fetchAllProductSlugs(): Promise<
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await fetchAllProductSlugs()
 
+  // Match the product detail page's priced + primary static image criterion.
+  // Stable slug order from the existing keyset pagination; no invented OE list.
+  const preferred = data.filter((p) => p.price != null && Number(p.price) > 0 &&
+    ['.webp', '.jpg', '.png'].some((ext) =>
+      existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${ext}`)),
+    ))
+  const preferredSlugs = new Set(preferred.map((p) => p.slug))
+  const first50 = new Set(preferred.slice(0, 50).map((p) => p.slug))
+  const ordered = [...preferred, ...data.filter((p) => !preferredSlugs.has(p.slug))]
+
   const staticRoutes: MetadataRoute.Sitemap = [
     { path: '/', priority: 1, changeFrequency: 'daily' as const },
     { path: '/products', priority: 0.9, changeFrequency: 'daily' as const },
@@ -97,6 +110,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/faq', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/inquiry', priority: 0.5, changeFrequency: 'monthly' as const },
     { path: '/christmas', priority: 0.6, changeFrequency: 'monthly' as const },
+    ...['/brands', '/brands/dayco', '/brands/tieliu', '/brands/atg', '/brands/shaanxi-intl',
+      '/bearings', '/u-joints', '/payment', `/brands/${UNIVERSAL_ID}`,
+      ...BRANDS.map((brand) => `/brands/${brand.id}`),
+    ].map((path) => ({ path, priority: 0.6, changeFrequency: 'weekly' as const })),
   ].map(({ path, priority, changeFrequency }) => ({
     url: localeUrl('zh', path),
     lastModified: new Date(),
@@ -105,13 +122,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: alternates(path),
   }))
 
-  const productRoutes: MetadataRoute.Sitemap = (data ?? []).map((p) => {
+  const productRoutes: MetadataRoute.Sitemap = ordered.map((p) => {
     const path = `/products/${p.slug}`
     return {
       url: localeUrl('zh', path),
       lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
-      changeFrequency: 'weekly' as const,
-      priority: 0.8,
+      changeFrequency: first50.has(p.slug) ? 'daily' : 'weekly',
+      priority: first50.has(p.slug) ? 1.0 : 0.6,
       alternates: alternates(path),
     }
   })

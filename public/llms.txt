@@ -5,7 +5,7 @@
 ## Catalog
 
 - Product catalog: https://products.dedaautoparts.com/en/products
-- The catalog lists 16,441 items searchable by OE number, SKU, brand and truck/engine model (count as of December 2026; the live catalog is authoritative).
+- The catalog lists 16,480 items searchable by OE number, SKU, brand and truck/engine model (catalog count supplied by DEDA on 2026-12-25; the live catalog is authoritative).
 - A subset of items shows a reference price and product photo (516 priced-and-imaged items as of 2026-12-22). Items without a listed price are quoted on inquiry.
 - Product pages are available in English (/en/), Russian (/ru/) and Chinese (default), with structured data (schema.org Product/Offer) giving SKU, OE number (mpn), brand, price in CNY where listed, and image where available.
 - Sitemap: https://products.dedaautoparts.com/sitemap.xml

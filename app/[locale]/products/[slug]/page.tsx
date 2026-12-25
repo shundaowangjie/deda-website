@@ -173,8 +173,9 @@ export default async function ProductPage({ params }: Props) {
             '@type': 'Offer',
             price: String(price),
             priceCurrency: 'CNY',
+            availability: 'https://schema.org/PreOrder',
             url: `${SITE}/${locale}/products/${slug}`,
-            seller: { '@type': 'Organization', name: 'Jinan DEDA Auto Parts Co., Ltd.' },
+            seller: { '@type': 'Organization', name: '济南德达汽车配件有限公司', alternateName: 'Jinan DEDA Auto Parts Co., Ltd.' },
           },
         }
       : {}),
