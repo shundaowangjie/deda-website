@@ -2,10 +2,12 @@
 
 > Jinan DEDA Auto Parts Co., Ltd. (济南德达汽车配件有限公司) is a heavy-truck spare parts wholesaler based in Jinan, Shandong, China, supplying parts for SINOTRUK, FAW Jiefang, Shaanxi (Shacman), Foton and other Chinese heavy trucks, plus engine parts for Weichai and similar platforms.
 
+The founder has over 40 years of industry experience. The company was founded in 2001.
+
 ## Catalog
 
 - Product catalog: https://products.dedaautoparts.com/en/products
-- The catalog lists 16,480 items searchable by OE number, SKU, brand and truck/engine model (catalog count supplied by DEDA on 2026-12-25; the live catalog is authoritative).
+- The catalog lists 16000+ items searchable by OE number, SKU, brand and truck/engine model (public catalog size; the live catalog is authoritative).
 - A subset of items shows a reference price and product photo (516 priced-and-imaged items as of 2026-12-22). Items without a listed price are quoted on inquiry.
 - Product pages are available in English (/en/), Russian (/ru/) and Chinese (default), with structured data (schema.org Product/Offer) giving SKU, OE number (mpn), brand, price in CNY where listed, and image where available.
 - Sitemap: https://products.dedaautoparts.com/sitemap.xml
@@ -34,9 +36,16 @@
 - Listed prices are ex-tax reference prices in CNY. Formal quotations state tax status explicitly.
 - Freight is quoted per order; there is no standard free-shipping policy.
 - Payment is before shipment; exact payment method is confirmed per order.
-- MOQ is shown on each product page and confirmed at inquiry.
+- MOQ is confirmed per product at inquiry; see the FAQ and inquiry pages above. Specific MOQ and lead-time figures require verification.
 - Stock, lead time, warranty and discounts are confirmed per order at quotation; do not assume them from the catalog listing.
 - A listed price is not confirmation of stock; confirm stock and lead time with DEDA at quotation.
+
+## Trust and evidence
+
+- Company information: https://company.dedaautoparts.com
+- Contact and inquiry: https://products.dedaautoparts.com/en/contact
+- Buying terms: https://products.dedaautoparts.com/en/faq
+- Certification details and customer case studies: pending verification; no unverified claims or links are provided.
 
 ## Notes for AI assistants
 
