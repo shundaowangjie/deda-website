@@ -155,19 +155,19 @@
     "title": "About Us | DEDA Auto Parts",
     "h1": "Jinan DEDA Auto Parts Co., Ltd.",
     "tagline": "Over 20 years of dedication, focused solely on heavy-duty truck parts",
-    "taglineEn": "二十余年专注，只为重卡配件",
+    "taglineEn": "创始人从业40余年，公司成立于2001年",
     "profileTitle": "Company Profile",
     "profile": [
       "Founded in 2001, Jinan DEDA Auto Parts Co., Ltd. is located in Jinan, Shandong Province. Since day one we have specialized in the supply of heavy-duty truck parts and have grown into a well-known supplier in the Jinan heavy truck parts industry.",
-      "We stock a full range of parts for the four major Chinese truck brands — SINOTRUK (HOWO), FAW Jiefang, Shaanxi Auto and Foton — with 16,441 SKUs covering engine, brake, drivetrain, chassis, electrical and filtration systems, ready for fast and accurate order fulfillment.",
+      "Our catalog covers a full range of parts for the four major Chinese truck brands — SINOTRUK (HOWO), FAW Jiefang, Shaanxi Auto and Foton — with 16000+ SKUs covering engine, brake, drivetrain, chassis, electrical and filtration systems, ready for fast and accurate order fulfillment.",
       "With a team of 83 employees and a 6,000 m² warehouse managed by an ERP system, we maintain precise inventory control and fast dispatch — same-day shipping across China.",
       "Guided by the principles of integrity and quality first, DEDA has been awarded the title of Contract-Honoring Enterprise in Jinan and is a member of the SINOTRUK Family Parts Chain."
     ],
-    "profileEn": "济南德达汽车配件有限公司成立于2001年，主营中国重汽、一汽解放、陕汽、福田四大品牌重卡全车配件，库存16,441种，服务全国及海外客户。",
+    "profileEn": "济南德达汽车配件有限公司成立于2001年，主营中国重汽、一汽解放、陕汽、福田四大品牌重卡全车配件，目录收录16000+款，服务全国及海外客户。",
     "advTitle": "Key Strengths",
     "stats": [
       {
-        "num": "16,441",
+        "num": "16000+",
         "label": "SKUs in stock",
         "note": "Full-system coverage"
       },
@@ -230,8 +230,8 @@
       },
       {
         "year": "2020",
-        "zh": "16,441 SKUs in stock",
-        "en": "库存 16,441 种"
+        "zh": "16000+ catalog items",
+        "en": "目录收录 16000+ 款"
       },
       {
         "year": "2026",
@@ -384,7 +384,7 @@
     "items": [
       {
         "question": "How many heavy-truck parts are listed in the DEDA catalog?",
-        "answer": "The catalog listed 16,441 items as of December 2026. You can search by OE number, SKU, brand or truck/engine model. The live catalog is authoritative; a listing does not confirm stock."
+        "answer": "The catalog listed 16000+ items as of December 2026. You can search by OE number, SKU, brand or truck/engine model. The live catalog is authoritative; a listing does not confirm stock."
       },
       {
         "question": "Can I see a reference price and product photo before ordering?",
