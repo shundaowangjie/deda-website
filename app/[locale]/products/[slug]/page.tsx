@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { tryGetSupabase } from '@/lib/supabase'
 import { Link } from '@/i18n/navigation'
-import InquiryButton from '@/components/InquiryButton'
+import InquiryButton from '@/components/InquiryButton'; import ProductMainImage from '@/components/ProductMainImage'
 import { categoryLabelFor } from '@/lib/categories'
 import { whatsappQuoteLink } from '@/lib/whatsapp'
 import { existsSync } from 'node:fs'
@@ -330,8 +330,8 @@ export default async function ProductPage({ params }: Props) {
               {packaging && !packaging.includes('待核实') && <dd className="text-sm text-gray-900">{packaging}</dd>}
             </div>
             <div className="sm:col-span-2">
-              {crossRefText && !crossRefText.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('crossReference')}</dt>}
-              {crossRefText && !crossRefText.includes('待核实') && <dd className="text-sm text-gray-900 break-words">{crossRefText}</dd>}
+              {crossRefText && !(String(crossRefText).includes('待核实') || String(crossRefText).includes('To be verified')) && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('crossReference')}</dt>}
+              {crossRefText && !(String(crossRefText).includes('待核实') || String(crossRefText).includes('To be verified')) && <dd className="text-sm text-gray-900 break-words">{crossRefText}</dd>}
             </div>
           </dl>
         </section>
@@ -433,3 +433,4 @@ export default async function ProductPage({ params }: Props) {
     </main>
   )
 }
+; 
