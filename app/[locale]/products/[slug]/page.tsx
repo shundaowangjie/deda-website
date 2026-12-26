@@ -287,7 +287,7 @@ export default async function ProductPage({ params }: Props) {
               <dd className="font-mono text-sm text-gray-900">{sku}</dd>
             </div>
             <div>
-              {brand && !brand.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('brand')}</dt>}<
+              {brand && !brand.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('brand')}</dt>}
               {brand && !brand.includes('待核实') && <dd className="text-sm text-gray-900">{brand}</dd>}
             </div>
             {oem && (
