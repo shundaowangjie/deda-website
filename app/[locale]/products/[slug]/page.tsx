@@ -218,13 +218,13 @@ export default async function ProductPage({ params }: Props) {
       )}
       <div className="max-w-3xl mx-auto">
         {/* 标题区 */}
-        {imgExt && (
+        {(
           <div className="mb-6">
             <div className="rounded-xl overflow-hidden bg-white border border-gray-200">
-              <img
-                src={`/products/${slug}${imgExt}`}
+              <ProductMainImage
+                slug={slug}
                 alt={name_en}
-                className="w-full max-h-96 object-contain"
+                
               />
             </div>
             {extraImgs.length > 0 && (
@@ -287,8 +287,8 @@ export default async function ProductPage({ params }: Props) {
               <dd className="font-mono text-sm text-gray-900">{sku}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('brand')}</dt>
-              <dd className="text-sm text-gray-900">{brand}</dd>
+              {brand && !brand.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('brand')}</dt>}
+              {brand && !brand.includes('待核实') && <dd className="text-sm text-gray-900">{brand}</dd>}
             </div>
             {oem && (
               <div className="sm:col-span-2">
@@ -302,36 +302,36 @@ export default async function ProductPage({ params }: Props) {
                 <dd className="text-sm text-gray-900">{catLabel(category)}</dd>
               </div>
             )}
-            {truck_model && (
+            {truck_model && !truck_model.includes('待核实') && (
               <div>
                 <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('fits')}</dt>
                 <dd className="text-sm text-gray-900">{truck_model}</dd>
               </div>
             )}
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('vehicleModel')}</dt>
-              <dd className="text-sm text-gray-900">{vehicle_model || t('pendingVerify')}</dd>
+              {vehicle_model && !vehicle_model.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('vehicleModel')}</dt>}
+              {vehicle_model && !vehicle_model.includes('待核实') && <dd className="text-sm text-gray-900">{vehicle_model}</dd>}
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('engineModel')}</dt>
-              <dd className="text-sm text-gray-900">{engine_model || t('pendingVerify')}</dd>
+              {engine_model && !engine_model.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('engineModel')}</dt>}
+              {engine_model && !engine_model.includes('待核实') && <dd className="text-sm text-gray-900">{engine_model}</dd>}
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('moq')}</dt>
+              {moq != null && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('moq')}</dt>}
               <dd className="text-sm text-gray-900">
-                {moq != null ? moq : t('pendingVerify')}
+                {moq != null ? moq : ''}
                 {moq != null && (
                   <span className="ml-2 text-xs text-gray-400">{t('moqNote')}</span>
                 )}
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('packaging')}</dt>
-              <dd className="text-sm text-gray-900">{packaging || t('pendingVerify')}</dd>
+              {packaging && !packaging.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('packaging')}</dt>}
+              {packaging && !packaging.includes('待核实') && <dd className="text-sm text-gray-900">{packaging}</dd>}
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('crossReference')}</dt>
-              <dd className="text-sm text-gray-900 break-words">{crossRefText || t('pendingVerify')}</dd>
+              {crossRefText && !crossRefText.includes('待核实') && <dt className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('crossReference')}</dt>}
+              {crossRefText && !crossRefText.includes('待核实') && <dd className="text-sm text-gray-900 break-words">{crossRefText}</dd>}
             </div>
           </dl>
         </section>
