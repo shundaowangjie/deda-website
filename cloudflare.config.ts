@@ -15,7 +15,16 @@ if (!localOnly && process.env.VINEXT_DEPLOY_APPROVED !== "1") {
   throw new Error("Deployment is blocked until separately approved by Bill.");
 }
 
-export default defineConfig({
+// Worker Previews do not inherit production vars. Mirror the production
+// public variables in previews, reading values from the build environment
+// (Workers Builds preview variables) so no secret values live in the repo.
+// Production is unchanged: its vars/secrets stay in the dashboard.
+const previewEnv = {
+  NEXT_PUBLIC_SUPABASE_URL: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""),
+};
+
+export default defineConfig(({ isPreview }) => ({
   worker: defineWorker({
     name: "deda-website-pilot",
     entrypoint: "vinext/server/fetch-handler",
@@ -28,6 +37,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       VINEXT_KV_CACHE: bindings.kv({ id: kvId }),
+      ...(isPreview ? previewEnv : {}),
     },
   }),
-});
+}));
