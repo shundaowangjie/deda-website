@@ -104,13 +104,13 @@ export default async function ProductPage({ params }: Props) {
   const oem = oem_number?.trim() || undefined
 
   // specs 里与新列重复的键（发动机／适配车型）以列值为准，列有值时不再重复显示；列为空则保留 specs 原值
-  // 模板空值隐藏：specs 值为空（null/空串）时整行不渲染，避免出现空值或 "null"
+  // 模板空值隐藏：specs 值为空（null/空串）时整行不渲染，避免出现空值或 "null"；内部键（confidence、field_source、image_source、source_file、price_source、description_source 等 *_source/source_* 溯源键）不对外显示，正常规格保留
   const specRows =
     specs && typeof specs === 'object'
       ? Object.entries(specs)
           .filter(([k, v]) => {
             if (v == null || String(v).trim() === '') return false
-            if (k === 'source_file' || k === 'price_source') return false
+            const key = k.trim().toLowerCase(); if (key === 'confidence' || key.endsWith('_source') || key.startsWith('source_')) return false
             if (k === '发动机' && engine_model != null) return false
             if (k === '适配车型' && vehicle_model != null) return false
             return true
