@@ -1,4 +1,5 @@
-import { draft, failure, manager, privateHeaders } from '@/lib/trade-docs'
+import { draft, failure } from '@/lib/trade-docs'
+import { canView, htmlHeaders, login, loginPage, logout } from '@/lib/trade-session'
 
 export const dynamic = 'force-dynamic'
 const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -14,6 +15,7 @@ button{padding:10px 16px;border:0;border-radius:6px;background:#164775;color:whi
 button:disabled{background:#e1e6ee;color:#536579}table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid #dae1eb;text-align:left;padding:10px}strong{color:#994600}
 @media print{form,nav{display:none}}</style></head><body><main>
+<form method="post" action="/trade-docs" style="float:right"><button name="action" value="logout">退出登录</button></form>
 <b>DEDA Auto Parts · 单证管理</b><h1>询价转报价</h1>
 <strong>内部草稿 · 尚未同步 CRM，不可签发或对外发送</strong>
 <form method="post" action="/trade-docs" autocomplete="off"><section>
@@ -28,20 +30,24 @@ ${doc ? `<section><h2>QUOTATION · 报价草稿</h2>
 <p>运费另议 · 先款后货 · 正式报价有效期 7 天</p></section>` : ''}
 <nav>须核对 CRM 原单并取得 Bill 确认记录后方可签发。
 <button disabled>PI</button> <button disabled>合同</button> <button disabled>CI</button> <button disabled>PL</button></nav>
-</main></body></html>`, { headers: { ...privateHeaders, 'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } })
+</main></body></html>`, { headers: htmlHeaders })
 }
 
 export function GET(req: Request) {
-  return manager(req) ? view() : failure(403, 'forbidden')
+  return canView(req) ? view() : loginPage()
 }
 
 export async function POST(req: Request) {
-  if (!manager(req) || req.headers.get('origin') !== new URL(req.url).origin) return failure(403, 'forbidden')
+  if (req.headers.get('origin') !== new URL(req.url).origin) return failure(403, 'forbidden')
   if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
       Number(req.headers.get('content-length')) > 131072) return failure(400, 'invalid')
   try {
-    const raw = (await req.formData()).get('inquiry')
+    const form = await req.formData()
+    const action = form.get('action')
+    if (action === 'login') return login(req, form.get('password'))
+    if (!canView(req)) return failure(403, 'forbidden')
+    if (action === 'logout') return logout()
+    const raw = form.get('inquiry')
     if (typeof raw !== 'string') return failure(400, 'invalid')
     return view(await draft(raw))
   } catch (e) {
