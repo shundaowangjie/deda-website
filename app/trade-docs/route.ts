@@ -1,0 +1,51 @@
+import { draft, failure, manager, privateHeaders } from '@/lib/trade-docs'
+
+export const dynamic = 'force-dynamic'
+const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+const money = (n: number | null) => n == null ? '待核实' : Math.floor(n / 100) + '.' + String(n % 100).padStart(2, '0')
+function view(doc?: Awaited<ReturnType<typeof draft>>) {
+  return new Response(`<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · 单证管理</title>
+<style>body{background:#f4f6fa;color:#142f49;font:16px/1.6 system-ui;margin:0}main{max-width:960px;margin:auto;padding:4vw}
+section{background:white;padding:24px;border-radius:12px;margin:20px 0;overflow:auto}
+textarea{box-sizing:border-box;width:100%;min-height:120px;display:block;margin:12px 0}
+button{padding:10px 16px;border:0;border-radius:6px;background:#164775;color:white}
+button:disabled{background:#e1e6ee;color:#536579}table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #dae1eb;text-align:left;padding:10px}strong{color:#994600}
+@media print{form,nav{display:none}}</style></head><body><main>
+<b>DEDA Auto Parts · 单证管理</b><h1>询价转报价</h1>
+<strong>内部草稿 · 尚未同步 CRM，不可签发或对外发送</strong>
+<form method="post" action="/trade-docs" autocomplete="off"><section>
+<label>导入询价 JSON（customer、items，每项填写 oe 或 sku 及 qty）<textarea name="inquiry" maxlength="32768" required></textarea></label>
+<button>生成未税报价草稿</button> 仅使用已发布产品的 CNY 参考价，不导入外部价格。</section></form>
+${doc ? `<section><h2>QUOTATION · 报价草稿</h2>
+济南德达汽车配件有限公司 · 济南市天桥区蓝翔路泉利重汽城15C-150
+<p>客户　${escape(doc.customer)}</p>
+<table><thead><tr>${['SKU','OE','品名','数量','未税单价 CNY','未税金额 CNY'].map(k=>'<th>'+k+'</th>').join('')}</tr></thead>
+<tbody>${doc.lines.map(l=>'<tr>'+[l.sku,l.oe,l.name,l.qty,money(l.unit),money(l.amount)].map(v=>'<td>'+escape(v)+'</td>').join('')+'</tr>').join('')}</tbody></table>
+<h3>未税合计　${doc.total === null ? '待核实人工报价' : 'CNY '+money(doc.total)}</h3>
+<p>运费另议 · 先款后货 · 正式报价有效期 7 天</p></section>` : ''}
+<nav>须核对 CRM 原单并取得 Bill 确认记录后方可签发。
+<button disabled>PI</button> <button disabled>合同</button> <button disabled>CI</button> <button disabled>PL</button></nav>
+</main></body></html>`, { headers: { ...privateHeaders, 'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } })
+}
+
+export function GET(req: Request) {
+  return manager(req) ? view() : failure(403, 'forbidden')
+}
+
+export async function POST(req: Request) {
+  if (!manager(req) || req.headers.get('origin') !== new URL(req.url).origin) return failure(403, 'forbidden')
+  if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
+      Number(req.headers.get('content-length')) > 131072) return failure(400, 'invalid')
+  try {
+    const raw = (await req.formData()).get('inquiry')
+    if (typeof raw !== 'string') return failure(400, 'invalid')
+    return view(await draft(raw))
+  } catch (e) {
+    return e instanceof SyntaxError || (e instanceof Error && e.message === 'invalid')
+      ? failure(400, 'invalid') : failure(503, 'unavailable')
+  }
+}

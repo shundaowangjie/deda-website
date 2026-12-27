@@ -32,22 +32,6 @@ interface Bom {
   pic_address?: string
 }
 
-interface SupplierRow {
-  itemname?: string
-  price?: string | number
-  supplier?: string
-  phone?: string
-  brand?: string
-}
-
-interface PriceData {
-  factoryPrice?: number
-  salesPrice?: number
-  retailprice?: number
-  data?: { ItemName: string }[]
-  gys_data?: SupplierRow[]
-}
-
 async function callApi(action: string, params: Record<string, unknown>) {
   const res = await fetch('/api/macc', {
     method: 'POST',
@@ -66,9 +50,6 @@ export default function VinTool() {
   const [totalCount, setTotalCount] = useState(0)
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
-  const [priceMap, setPriceMap] = useState<Record<string, PriceData>>({})
-  const [openPrice, setOpenPrice] = useState<string>('')
-  const [frequency, setFrequency] = useState<number | null>(null)
   const [lastQuery, setLastQuery] = useState<Record<string, unknown>>({})
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
@@ -83,7 +64,6 @@ export default function VinTool() {
     setLoading('vin')
     const r = await callApi('serial', { vin: v })
     setLoading('')
-    setFrequency(r.frequency ?? null)
     if (!r.ok) {
       setError(r.error || '解析失败')
       return
@@ -105,7 +85,6 @@ export default function VinTool() {
     setLoading('groups')
     const r = await callApi('groups', { vin: v, publicCode: pc, carId: 0, groupId })
     setLoading('')
-    setFrequency(r.frequency ?? null)
     if (!r.ok) {
       setError(r.error || '分组加载失败')
       return
@@ -118,7 +97,6 @@ export default function VinTool() {
     setLoading(label)
     const r = await callApi('bom', { vin: vin.trim().toUpperCase(), page: pg, ...params })
     setLoading('')
-    setFrequency(r.frequency ?? null)
     if (!r.ok) {
       setError(r.error || '配件查询失败')
       setBoms([])
@@ -132,20 +110,6 @@ export default function VinTool() {
     setPage(pg)
   }
 
-  async function getPrice(itemId: string) {
-    if (openPrice === itemId) {
-      setOpenPrice('')
-      return
-    }
-    if (!priceMap[itemId]) {
-      setLoading('price')
-      const r = await callApi('price', { itemid: itemId })
-      setLoading('')
-      setFrequency(r.frequency ?? null)
-      if (r.ok) setPriceMap((m) => ({ ...m, [itemId]: r.data }))
-    }
-    setOpenPrice(itemId)
-  }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / 20))
   const curLevel = groupStack[groupStack.length - 1] ?? []
@@ -159,11 +123,6 @@ export default function VinTool() {
         <h1 className="text-2xl font-bold text-gray-900">VIN 查件(内部工具)</h1>
         <p className="text-sm text-gray-500 mt-1">
           输入客户车架号 → 解析车型 → 按分组/名称查配件 → OE 号回本店库存匹配报价
-          {frequency !== null && (
-            <span className="ml-2 px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs">
-              剩余额度:{frequency} 次
-            </span>
-          )}
         </p>
       </header>
 
@@ -255,7 +214,7 @@ export default function VinTool() {
                 </button>
               ))}
               {groupStack.length === 0 && !curLevel.length && (
-                <p className="text-sm text-gray-400">点上方"解析车型"后加载分组</p>
+                <p className="text-sm text-gray-400">点上方“解析车型”后加载分组</p>
               )}
             </div>
           )}
@@ -299,36 +258,8 @@ export default function VinTool() {
                       >
                         查本店库存
                       </Link>
-                      <button
-                        onClick={() => getPrice(b.itemId)}
-                        className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-sm hover:bg-amber-100"
-                      >
-                        {loading === 'price' && openPrice !== b.itemId ? '...' : '市场价'}
-                      </button>
                     </div>
                   </div>
-                  {openPrice === b.itemId && priceMap[b.itemId] && (
-                    <div className="mt-3 pt-3 border-t border-gray-100 bg-amber-50/50 rounded-lg p-3 text-sm">
-                      <div className="mb-2">
-                        厂价:<b className="text-amber-800">¥{priceMap[b.itemId].factoryPrice ?? '-'}</b>
-                        {priceMap[b.itemId].retailprice ? <span className="ml-3 text-gray-500">零售 ¥{priceMap[b.itemId].retailprice}</span> : null}
-                      </div>
-                      {(priceMap[b.itemId].gys_data ?? []).length > 0 ? (
-                        <ul className="space-y-1">
-                          {(priceMap[b.itemId].gys_data ?? []).map((s, i) => (
-                            <li key={i} className="text-xs text-gray-600 flex flex-wrap gap-x-3">
-                              <span className="text-red-600 font-semibold">¥{s.price}</span>
-                              <span>{s.supplier}</span>
-                              <span className="font-mono">{s.phone}</span>
-                              {s.brand && <span className="text-gray-400">{s.brand}</span>}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-xs text-gray-400">无供应商报价</p>
-                      )}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
