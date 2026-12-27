@@ -1,0 +1,244 @@
+// Public display corrections only. Scope by audited slug and match imported values.
+type Review = {
+  title?: [string, string]
+  fit?: [string, string]
+  vehicle?: [string, string, string]
+  direction?: boolean
+  carton?: string
+  footer?: string
+}
+const reviewed = new Map<string, Review>([
+  ["dg-8pk1682hd", {}],
+  ["dg-8pk1694hd", {}],
+  ["dg-8pk1700hd", {}],
+  ["dg-8pk1715hd", {}],
+  ["dg-8pk1680hd", {}],
+  ["dg-8pk1650hd", {"fit": ["徐工挖机", "XCMG excavators"]}],
+  ["dg-8pk1653hd", {}],
+  ["dg-8pk1665hd", {}],
+  ["dg-8pk1920hd", {"fit": ["重汽国五", "SINOTRUK (China V)"]}],
+  ["dg-7pk1853s", {}],
+  ["dg-8pk1610hd", {}],
+  ["dg-8pk1620hd", {"fit": ["玉柴4110发动机风扇皮带 国六 不挂压缩机", "Fan belt for Yuchai 4110 engine (China VI), without compressor drive"]}],
+  ["dg-8pk1605hd", {"fit": ["东风康明斯发动机皮带", "Dongfeng Cummins engine belt"]}],
+  ["dg-8pk1560hd", {}],
+  ["dg-8pk1587hd", {}],
+  ["dg-8pk1535hd", {"fit": ["康明斯240马力 6BT", "Cummins 6BT, 240 hp"]}],
+  ["dg-8pk1537hd", {"fit": ["康明斯240马力 6BTAA", "Cummins 6BTAA, 240 hp"]}],
+  ["dg-8pk1540hd", {"fit": ["康明斯风扇皮带", "Cummins fan belt"]}],
+  ["dg-8pk1519hd", {}],
+  ["dg-8pk1525hd", {}],
+  ["dg-8pk1453hd", {"fit": ["潍柴", "Weichai"]}],
+  ["dg-8pk1422hd", {"fit": ["锡柴", "Xichai"]}],
+  ["dg-8pk1424hd", {"fit": ["潍柴", "Weichai"]}],
+  ["dg-8pk1364hd", {"fit": ["玉柴", "Yuchai"]}],
+  ["dg-8pk1282hd", {}],
+  ["dg-8pk1260hd", {"fit": ["潍柴", "Weichai"]}],
+  ["dg-8pk1115hd", {"fit": ["玉柴YC6K", "Yuchai YC6K"]}],
+  ["dg-8pk870hd", {"fit": ["玉柴", "Yuchai"]}],
+  ["dg-8pk760hd", {"fit": ["潍柴", "Weichai"]}],
+  ["dg-8pk1479hd", {}],
+  ["dg-8pk1490hd", {}],
+  ["dg-8pk1460hd", {"fit": ["康明斯180马力发动机带", "Cummins 180 hp engine belt"]}],
+  ["dg-8pk1440hd", {}],
+  ["dg-8pk1417hd", {"fit": ["一汽解放 CA6DM3 12.5L", "FAW Jiefang CA6DM3 12.5 L"]}],
+  ["dg-8pk1418hd", {"fit": ["康明斯160马力", "Cummins, 160 hp"]}],
+  ["dg-8pk1425hd", {"fit": ["康明斯210马力发动机带", "Cummins 210 hp engine belt"]}],
+  ["dg-8pk1435hd", {}],
+  ["dg-8pk1410hd", {}],
+  ["dg-7pk1576s", {}],
+  ["dg-8pk1375hd", {}],
+  ["dg-8pk1384hd", {"fit": ["东风商用", "Dongfeng Commercial Vehicles"]}],
+  ["dg-8pk1390hd", {}],
+  ["dg-8pk1340hd", {"fit": ["YC80 玉柴风扇皮带", "YC80 Yuchai fan belt"]}],
+  ["dg-8pk1310hd", {}],
+  ["dg-8pk1290hd", {}],
+  ["dg-8pk1257hd", {}],
+  ["dg-8pk1275hd", {}],
+  ["dg-8pk1464hd", {}],
+  ["dg-7pk1338s", {"fit": ["依维柯", "IVECO"]}],
+  ["dg-8pk1175hd", {}],
+  ["dg-8pk1180hd", {}],
+  ["dg-8pk1200hd", {}],
+  ["dg-8pk1143hd", {}],
+  ["dg-8pk1160hd", {}],
+  ["dg-8pk995hd", {}],
+  ["dg-8pk893hd", {}],
+  ["dg-6pk1130hd", {}],
+  ["dg-8pk800hd", {}],
+  ["dg-8pk807hd", {}],
+  ["dg-5pk1190hd", {}],
+  ["dg-8pk795hd", {}],
+  ["dg-5pk1071hd", {}],
+  ["dg-4pk829s", {}],
+  ["rl-35260050410", {"title": ["Ruili Hand Valve 35260050410", "Ruili Hand Brake Valve, 3-Port 35260050410"], "carton": "一箱10只"}],
+  ["wcyc-1002759970", {"title": ["自动张紧轮", "Weichai Automatic Belt Tensioner 1002759970"]}],
+  ["rl-16080540130", {"vehicle": ["16x11.5x1", "欧曼5系", "欧曼5系"], "title": ["Ruili Clutch Booster 16080540130", "Ruili Clutch Booster, Φ100 16080540130"], "carton": "一箱6只"}],
+  ["rl-35220040070", {"title": ["Ruili Trailer Valve 35220040070", "Ruili Trailer Valve with Restrictor, 6 Push-in Ports 35220040070"], "carton": "一箱10只"}],
+  ["rl-16080801150", {"vehicle": ["39x14x12 cm", "德龙F3000", "德龙F3000"], "title": ["Ruili Clutch Booster 16080801150", "Ruili Clutch Booster, Φ102 16080801150"], "carton": "一箱6只"}],
+  ["rl-35140130090", {"footer": "33", "title": ["Ruili Brake Valve 35140130090", "Ruili Brake Valve with Fittings 35140130090"], "carton": "一箱10只"}],
+  ["rl-35260051210", {"title": ["Ruili Hand Valve 35260051210", "Ruili Hand Brake Valve, Side Exhaust 35260051210"], "carton": "一箱10只"}],
+  ["rl-16080800010", {"vehicle": ["35x13x12cm", "德龙F2000", "德龙F2000"], "title": ["Ruili Clutch Booster 16080800010", "Ruili Clutch Booster, Φ102 16080800010"], "carton": "一箱6只"}],
+  ["rl-16080800440", {"vehicle": ["39×14x12 cm", "豪沃（A7）（T1106可借用）", "豪沃 A7"], "title": ["Ruili Clutch Booster 16080800440", "Ruili Clutch Booster, Φ102 16080800440"], "carton": "一箱6只"}],
+  ["deda-inv-610800060397", {}],
+  ["rl-16080500500", {"vehicle": ["37x17x13cm", "德龙X3000", "德龙X3000"], "footer": "24", "carton": "一箱6只"}],
+  ["rl-35110480280", {"title": ["Ruili Air Dryer 35110480280", "Ruili Air Dryer with Four-Circuit Valve and Sensor 35110480280"]}],
+  ["rl-35110190270", {"title": ["Ruili Air Dryer 35110190270", "Ruili Electronically Controlled Air Dryer 35110190270"]}],
+  ["rl-35110480080", {"title": ["Ruili Air Dryer 35110480080", "Ruili Air Dryer with Four-Circuit Valve and Pressure Limiting Valve 35110480080"]}],
+  ["zp-210f52mf", {}],
+  ["rl-35110072500", {"title": ["Ruili Air Dryer 35110072500", "Ruili Air Dryer with Four-Circuit Valve 35110072500"]}],
+  ["rl-35110340380", {"title": ["Ruili Air Dryer 35110340380", "Ruili Air Dryer with Four-Circuit Valve 35110340380"]}],
+  ["rl-35110480070", {"title": ["Ruili Air Dryer 35110480070", "Ruili Air Dryer with Four-Circuit Valve 35110480070"]}],
+  ["zp-135f51mf", {}],
+  ["zp-135f51mf-w120", {}],
+  ["zp-120f41mf", {}],
+  ["rl-35230010960", {}],
+  ["zp-105f41mf", {}],
+  ["rl-35220100050", {}],
+  ["rl-35110084530", {"title": ["Ruili Air Dryer 35110084530", "Ruili Air Dryer with Four-Circuit Valve 35110084530"]}],
+  ["rl-35309020400", {"title": ["Ruili Spring Brake Chamber 35309020400", "Ruili T24/24 Spring Brake Chamber, Long Push Rod 35309020400"]}],
+  ["rl-35309020410", {"title": ["Ruili Spring Brake Chamber 35309020410", "Ruili T24/24 Spring Brake Chamber, Short Push Rod 35309020410"]}],
+  ["rl-35260041590", {"title": ["Ruili Hand Valve 35260041590", "Ruili Hand Brake Valve 35260041590"]}],
+  ["rl-35220040040", {"title": ["Ruili Trailer Valve 35220040040", "Ruili Trailer Valve with Restrictor, Small Port 35220040040"]}],
+  ["rl-35140230150", {"title": ["Ruili Brake Valve 35140230150", "Ruili Brake Valve with Wiring 35140230150"]}],
+  ["rl-35140044120", {"title": ["Ruili Brake Valve 35140044120", "Ruili Brake Valve, 8 Ports 35140044120"]}],
+  ["rl-35140046010", {"title": ["Ruili Brake Valve 35140046010", "Ruili Brake Valve, 4 Ports and 4 Symmetrical Plugs 35140046010"]}],
+  ["rl-35110040170", {}],
+  ["rl-35110070610", {"title": ["Ruili Air Dryer 35110070610", "Ruili Air Dryer with Four-Circuit Valve 35110070610"]}],
+  ["rl-35110073640p01", {"title": ["Ruili Air Dryer 35110073640P01", "Ruili Air Dryer with Four-Circuit Valve, M16 Push-in Fitting by Heater 35110073640P01"]}],
+  ["rl-35220020030", {"title": ["Ruili Trailer Valve 35220020030", "Ruili Trailer Valve with Restrictor 35220020030"]}],
+  ["rl-35130010060", {}],
+  ["rl-35220040100c", {"footer": "110", "title": ["Ruili Trailer Valve 35220040100C", "Ruili Trailer Valve with Restrictor 35220040100C"]}],
+  ["rl-35110040190", {}],
+  ["rl-35110160320", {"footer": "45", "title": ["Ruili Air Dryer 35110160320", "Ruili Air Dryer Assembly 35110160320"]}],
+  ["rl-35140046050", {"title": ["Ruili Brake Valve 35140046050", "Ruili 10-Port Brake Valve 35140046050"]}],
+  ["rl-35140050020c", {}],
+  ["rl-35140044090", {}],
+  ["rl-35140190010", {"footer": "34", "title": ["Ruili Brake Valve 35140190010", "Ruili 5-Port Brake Valve 35140190010"]}],
+  ["rl-35300101250", {"title": ["Ruili Spring Brake Chamber 35300101250", "Ruili T30/24 Spring Brake Chamber, Left 35300101250"], "direction": true}],
+  ["rl-35300101260", {"title": ["Ruili Spring Brake Chamber 35300101260", "Ruili T30/24 Spring Brake Chamber, Right 35300101260"], "direction": true}],
+  ["rl-35140046900", {}],
+  ["rl-35110030060", {}],
+  ["rl-35110030180", {"footer": "42"}],
+  ["rl-35140043670", {"footer": "38", "title": ["Ruili Brake Valve 35140043670", "Ruili Single-Chamber Brake Valve 35140043670"]}],
+  ["rl-35140050710", {"title": ["Ruili Brake Valve 35140050710", "Ruili 4-Port Brake Valve 35140050710"]}],
+  ["rl-35140230010", {"title": ["Ruili Brake Valve 35140230010", "Ruili Brake Valve with Wiring 35140230010"]}],
+  ["rl-35110040010", {}],
+  ["rl-35110083680", {}],
+  ["rl-35140010090", {"footer": "35", "title": ["Ruili Brake Valve 35140010090", "Ruili 8-Port Brake Valve 35140010090"]}],
+  ["rl-35300101120", {"title": ["Ruili Spring Brake Chamber 35300101120", "Ruili T30/24 Spring Brake Chamber 35300101120"]}],
+  ["rl-35190300170", {"title": ["Ruili Brake Chamber 35190300170", "Ruili T20 Front Brake Chamber, Left 35190300170"], "direction": true}],
+  ["rl-35190300180", {"title": ["Ruili Brake Chamber 35190300180", "Ruili T20 Front Brake Chamber, Right 35190300180"], "direction": true}],
+  ["rl-35140020000", {"title": ["Ruili Brake Valve 35140020000", "Ruili 8-Port Brake Valve 35140020000"]}],
+  ["rl-35140050510", {"footer": "32", "title": ["Ruili Brake Valve 35140050510", "Ruili 6-Port Brake Valve 35140050510"]}],
+  ["rl-35140047770", {"title": ["Ruili Brake Valve 35140047770", "Ruili 4-Port Brake Valve 35140047770"]}],
+  ["rl-35140044500", {"footer": "31", "title": ["Ruili Brake Valve 35140044500", "Ruili 6-Port Brake Valve 35140044500"]}],
+  ["rl-35180060010", {"title": ["Ruili Relay Valve 35180060010", "Ruili Differential Relay Valve 35180060010"]}],
+  ["rl-35220040230", {"title": ["Ruili Trailer Valve 35220040230", "Ruili 6-Port Trailer Valve with Restrictor 35220040230"]}],
+  ["rl-35260060060", {"title": ["Ruili Hand Valve 35260060060", "Ruili Hand Brake Valve 35260060060"]}],
+  ["rl-35270050040", {"title": ["Ruili Relay Valve 35270050040", "Ruili 8-Port Aluminum Trailer Relay Valve 35270050040"]}],
+  ["rl-35290030510", {"title": ["Ruili Condenser 35290030510", "Ruili Differential Pressure Condenser 35290030510"]}],
+  ["zp-32314x3a", {}],
+  ["rl-35140047860", {"title": ["Ruili Brake Valve 35140047860", "Ruili 4-Port Brake Valve 35140047860"]}],
+  ["rl-35140040200", {"title": ["Ruili Brake Valve 35140040200", "Ruili 4-Port Brake Valve 35140040200"]}],
+  ["rl-35150110010", {}],
+  ["zp-32313x1", {}],
+  ["rl-35180110010", {"title": ["Ruili Relay Valve 35180110010", "Ruili 6-Port Differential Relay Valve, Left 35180110010"]}],
+  ["rl-35180191730", {}],
+  ["rl-35140046320", {"title": ["Ruili Brake Valve 35140046320", "Ruili 6-Port Brake Valve 35140046320"]}],
+  ["rl-35140230260", {"title": ["Ruili Brake Valve 35140230260", "Ruili 4-Port Brake Valve 35140230260"]}],
+  ["rl-35180070040", {"footer": "103", "title": ["Ruili Relay Valve 35180070040", "Ruili Relay Valve, 3 Ports and 1 Plug 35180070040"]}],
+  ["rl-35230010050", {}],
+  ["rl-35230010180", {"footer": "109"}],
+  ["rl-35270020010", {"title": ["Ruili Relay Valve 35270020010", "Ruili 9-Port Emergency Relay Valve 35270020010"]}],
+  ["zp-30313-ya6", {}],
+  ["rl-35140041370", {"title": ["Ruili Brake Valve 35140041370", "Ruili 4-Port Brake Valve 35140041370"]}],
+  ["rl-35140230160", {"title": ["Ruili Brake Valve 35140230160", "Ruili 4-Port Brake Valve 35140230160"]}],
+  ["rl-35190301100", {"title": ["Ruili Brake Chamber 35190301100", "Ruili T20 Front Brake Chamber 35190301100"]}],
+  ["rl-35260050440", {"title": ["Ruili Hand Valve 35260050440", "Ruili Hand Brake Valve, 3 Push-in Ports 35260050440"]}],
+  ["dd-5001500525", {}],
+  ["rl-35140130080", {"title": ["Ruili Brake Valve 35140130080", "Ruili 4-Port Brake Valve 35140130080"]}],
+])
+
+export function reviewedTitle(slug: string, value: string) {
+  const pair = reviewed.get(slug)?.title
+  return pair && value === pair[0] ? pair[1] : value
+}
+
+export function quantityText(slug: string, moq: number) {
+  return reviewed.has(slug) && Number(moq) === 1
+    ? 'The minimum order quantity is 1 piece.'
+    : `MOQ is ${moq} pcs.`
+}
+
+export function displayFields<T extends object>(slug: string, row: T, locale = ''): T {
+  const rule = reviewed.get(slug)
+  if (!rule) return row
+  const out: Record<string, unknown> = { ...row } as Record<string, unknown>
+  const en = locale === 'en'
+  const { vehicle, fit, title } = rule
+  if (vehicle && typeof out.vehicle_model === 'string' &&
+      out.vehicle_model.trim().replace(/\s+/g, ' ') === vehicle[0] && out.truck_model === vehicle[1]) {
+    out.vehicle_model = vehicle[2]
+  }
+  if (rule.carton && out.engine_model === rule.carton) out.engine_model = null
+  if (en && fit && out.truck_model === fit[0]) out.truck_model = fit[1]
+  if (en && out.packaging === '1 个/盒') out.packaging = '1 pc/box'
+  if (en && out.packaging === '一箱两只') out.packaging = '2 pcs/carton'
+  for (const field of ['name_zh', 'name_ru', 'truck_model', 'description_en', 'description_zh']) {
+    const value = out[field]
+    if (typeof value !== 'string') continue
+    if (slug === 'rl-16080800440') {
+      out[field] = value.replaceAll('豪沃（A7）（T1106可借用）',
+        field === 'description_en' || (field === 'truck_model' && en) ? 'HOWO A7' : '豪沃 A7')
+    }
+    if (slug === 'deda-inv-610800060397') out[field] = value.replaceAll('自动涨紧轮', '自动张紧轮')
+    if (field !== 'description_en') continue
+    if (slug === 'wcyc-1002759970') out[field] = value.replace('自动张紧轮', 'Automatic Belt Tensioner')
+    if (rule.direction && title && value.toLowerCase().startsWith(title[0].toLowerCase())) {
+      out[field] = title[1] + value.slice(title[0].length)
+    }
+  }
+  return { ...row, ...out }
+}
+
+const labels = new Map(Object.entries({
+  件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
+  适用车型: 'Vehicle application', 产地: 'Origin', 参数: 'Parameters', 尺寸: 'Dimensions',
+  系列: 'Series', 重量: 'Weight', 主机号: 'Original equipment reference', 原厂副厂: 'Part origin',
+  瑞立老图号: 'Previous Ruili reference', 单位: 'Unit', 备注: 'Notes', 配件分级: 'Part grade',
+  编号: 'Reference', 高容版: 'High-capacity version', '安时(AH)': 'Capacity (Ah)',
+  '卡表(CCA)': 'CCA', 电池型号: 'Battery model', '电池毛重(KG)': 'Gross weight (kg)',
+  最大尺寸长X宽X高MM: 'Maximum dimensions L × W × H (mm)', 内径: 'Inner diameter',
+  外径: 'Outer diameter', 高度: 'Height', 前轮轴承: 'Front wheel bearing', 位置: 'Position',
+}))
+
+export function displaySpecs(slug: string, locale: string, rows: string[][], engine: unknown) {
+  const rule = reviewed.get(slug)
+  if (!rule) return rows
+  const result: string[][] = []
+  const en = locale === 'en'
+  for (const [key, raw] of rows) {
+    let value = raw
+    if (rule.carton && (
+      (key === '原厂副厂' && /^false$/i.test(raw)) ||
+      (key === '尺寸' && raw === '原厂') ||
+      (key === '重量' && /^z?浙江瑞立kg$/.test(raw)) ||
+      (key === '产地' && raw === '待核实') ||
+      (key === '发动机' && raw === rule.carton)
+    )) continue
+    if (slug === 'deda-inv-610800060397' && key === '原分类' && raw === 'WP7发动机') continue
+    if (rule.footer && key === '参数') {
+      value = raw.replace(`第 ${rule.footer} 页，共 280 页`, '').trim()
+      if (!value) continue
+    }
+    if (slug === 'rl-35290030510' && key === '主机号' && raw === '3506500G16L0L，WG9000360569，') value = raw.slice(0, -1)
+    if (en && key === '件类' && value === '多楔带') value = 'Poly V Belt'
+    if (en && key === '单位' && value === '个') value = 'pc'
+    result.push([en ? labels.get(key) ?? key : key, value])
+  }
+  if (rule.carton && engine === rule.carton) {
+    result.push(en ? ['Outer carton', rule.carton.slice(2, -1) + ' pcs/carton'] : ['外箱装量', rule.carton])
+  }
+  return result
+}
