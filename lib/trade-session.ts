@@ -33,7 +33,24 @@ export const htmlHeaders = {
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
 
-export function loginPage(failed = false) {
+// A host-only double-submit proof for forms behind origin-rewriting proxies.
+// This random value grants no session or API privileges.
+const proofName = '__Host-deda-form'
+export function proofCookie(req: Request) {
+  const matches = (req.headers.get('cookie') || '').split(';').map(x=>x.trim())
+    .filter(x=>x.startsWith(proofName+'='))
+  const value = matches.length === 1 ? matches[0].slice(proofName.length+1) : ''
+  return /^[a-f0-9]{64}$/.test(value) ? value : ''
+}
+export function formContext(req: Request) {
+  const existing = proofCookie(req)
+  const proof = existing || randomBytes(32).toString('hex')
+  const headers = new Headers(htmlHeaders)
+  if (!existing) headers.set('Set-Cookie', proofName+'='+proof+'; Path=/; HttpOnly; Secure; SameSite=Strict')
+  return {headers, input: '<input type="hidden" name="formProof" value="'+proof+'">'}
+}
+export function loginPage(req: Request, failed = false) {
+  const {headers, input} = failed && !proofCookie(req) ? {headers:htmlHeaders,input:''} : formContext(req)
   return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>单证管理登录 · DEDA</title>
 <style>
@@ -45,12 +62,12 @@ button{background:#145383;color:white;font-weight:600;margin-top:20px;border:0;c
 :focus-visible{outline:3px solid #499ade;outline-offset:2px}p{font-size:14px;color:#51667b;margin:16px 0 0}[role=alert]{color:#a82b22}
 </style></head><body><main><b>DEDA AUTO PARTS</b><h1>单证管理登录</h1>
 <form method="post" action="/trade-docs">
-<input type="hidden" name="action" value="login">
+${input}<input type="hidden" name="action" value="login">
 <label for="password">管理密码</label>
 <input id="password" type="password" name="password" required autocomplete="current-password" maxlength="1024">
 ${failed ? '<p role="alert">登录失败，请稍后重试。</p>' : ''}
 <button type="submit">登录</button></form><p>登录后 1 小时自动退出。请勿在公共设备上保存密码。</p>
-</main></body></html>`, {status: failed ? 403 : 200, headers: htmlHeaders})
+</main></body></html>`, {status: failed ? 403 : 200, headers})
 }
 
 function redirect(value: string, seconds: number) {
@@ -70,14 +87,14 @@ export function login(req: Request, supplied: FormDataEntryValue | null) {
   const time = now()
   const previous = client ? failures.get(client) : undefined
   const bucket = previous && previous.until > time ? previous : {count: 0, until: time + 300}
-  if (bucket.count >= 8) return loginPage(true)
+  if (bucket.count >= 8) return loginPage(req, true)
   if (!key || typeof supplied !== 'string' || !supplied || supplied.length > 1024 ||
       !timingSafeEqual(digest(key), digest(supplied))) {
     if (client) {
       if (failures.size >= 2048) failures.delete(failures.keys().next().value!)
       failures.set(client, {count: bucket.count + 1, until: bucket.until})
     }
-    return loginPage(true)
+    return loginPage(req, true)
   }
   if (client) failures.delete(client)
   const payload = (time + lifetime) + '.' + randomBytes(16).toString('hex')
