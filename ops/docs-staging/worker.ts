@@ -32,12 +32,14 @@ async function listCheck(req: Request, form: FormData) {
     await recent()
   } catch {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
+    if (!redirectReady()) return fail('RFQ_RUNTIME')
+    if (!/^[\x21-\x7e]+$/.test(key)) return fail('RFQ_KEY_FORMAT')
     try {
       const headers = new Headers({apikey:key})
       if (!key.startsWith('sb_secret_')) headers.set('Authorization','Bearer ' + key)
       const res = await fetch('https://' + project + '.supabase.co/rest/v1/rfq_inquiries?select=message,created_at&source=eq.form&spam_score=eq.0&order=created_at.desc&limit=0',
         {headers,redirect:'error',cache:'no-store'})
-      await res.body?.cancel()
+      await res.body?.cancel().catch(() => {})
       return fail(res.ok ? 'RFQ_SDK' : 'RFQ_HTTP_' + res.status)
     } catch { return fail('RFQ_TRANSPORT') }
   }
@@ -54,6 +56,13 @@ async function listCheck(req: Request, form: FormData) {
 const project = 'xmzxralfmggiombozpcq'
 const stage = 'https://deda-docs-staging.zuolw2010.workers.dev'
 const reject = (code: number) => new Response(null, { status: code, headers: privateHeaders })
+
+// Construct only. No network, credentials, or database access in the public readiness check.
+function redirectReady() {
+  try {
+    return new Request(stage, { redirect: 'error', cache: 'no-store' }).redirect === 'error'
+  } catch { return false }
+}
 
 export function configured(env: NodeJS.ProcessEnv) {
   try {
@@ -78,7 +87,7 @@ export default {
       const path = url.pathname
       const active = process.env.TRADE_FLOW_ENABLED === '1'
       if (path === '/__stage' && req.method === 'GET') {
-        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'list-v1',
+        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'list-v2', redirectReady: redirectReady(),
           state: !active ? 'off' : configured(process.env) ? 'configured' : 'blocked'
         }, { headers: privateHeaders })
       }
