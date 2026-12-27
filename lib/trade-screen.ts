@@ -100,9 +100,8 @@ export async function screen(req: Request, data: FormData) {
     } else if (a === 'share') {
       check(passwordSession(req))
       const host = new URL(req.url).hostname
-      const base = /^[a-f0-9]{8}-deda-website-pilot\.zuolw2010\.workers\.dev$/.test(host)
-        ? 'https://' + host
-        : 'https://products.dedaautoparts.com'
+      check(host === 'deda-docs-staging.zuolw2010.workers.dev')
+      const base = 'https://deda-docs-staging.zuolw2010.workers.dev'
       const token = await transaction('writer', (run) => share(run, id))
       notice =
         '<p>仅显示一次，未外发。持链接且知道原询价邮箱即可查看报价一次，不能证明本人身份。自报价创建起最多 7 天有效。</p><code>' +
