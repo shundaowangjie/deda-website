@@ -33,7 +33,7 @@ test('integer cents and incomplete or mismatched rows', async () => {
 })
 test('deny spoofed roles, customer links and client-confirmed issuance', async () => {
   const req = new Request(root + '/trade-docs?mode=admin')
-  assert.equal(view(req).status,403)
+  assert.match(await view(req).text(), /单证管理登录/)
   assert.equal((await price(req)).status,403)
   assert.equal((await status(req)).status,403)
   assert.equal(customer().status,403)
@@ -92,4 +92,81 @@ test('legacy cached responses are projected before returning them', async t => {
   })
   const res = await vin(new Request(root,{method:'POST',body:JSON.stringify({action:'groups',vin:'B'.repeat(17)})}))
   assert.deepEqual(await res.json(),{ok:true,cached:true,data:{group:{result:[{groupId:2}]}}})
+})
+
+const docs = root + '/trade-docs'
+const form = (fields: Record<string,string>, cookie = '', origin = root) =>
+  preview(new Request(docs,{method:'POST',headers:{origin,cookie},body:new URLSearchParams(fields)}))
+
+test('anonymous GET shows Chinese login, never inquiry data', async () => {
+  const res = view(new Request(docs))
+  assert.equal(res.status,200)
+  assert.equal(res.headers.get('referrer-policy'),'same-origin')
+  assert.match(res.headers.get('cache-control') || '',/no-store/)
+  const html = await res.text()
+  assert.match(html,/单证管理登录/)
+  assert.match(html,/type="password"/)
+  assert.doesNotMatch(html,/textarea|签发|ADMIN_PASSWORD/)
+  assert.equal((await form({inquiry:'{}'})).status,403)
+})
+test('rejected login is generic and issues no cookie, including absent configuration', async () => {
+  process.env.ADMIN_PASSWORD = randomUUID()
+  const password = randomUUID()
+  const res = await form({action:'login',password})
+  assert.equal(res.status,403)
+  assert(!res.headers.has('set-cookie'))
+  const html = await res.text()
+  assert(!html.includes(password) && !html.includes(process.env.ADMIN_PASSWORD))
+  assert.match(html,/登录失败/)
+  delete process.env.ADMIN_PASSWORD
+  assert.equal(await (await form({action:'login',password})).text(),html)
+})
+test('valid login and cookie POST, scoped session, API and header compatibility', async t => {
+  const password = randomUUID()
+  process.env.ADMIN_PASSWORD = password
+  const login = await form({action:'login',password})
+  assert.equal(login.status,303)
+  assert.equal(login.headers.get('location'),'/trade-docs')
+  const set = login.headers.get('set-cookie') || ''
+  for (const flag of ['HttpOnly','Secure','SameSite=Strict','Path=/trade-docs','Max-Age=3600']) {
+    assert(set.split('; ').includes(flag))
+  }
+  assert(!set.includes(password))
+  const cookie = set.split(';')[0]
+  const req = new Request(docs,{headers:{cookie}})
+  assert.match(await view(req).text(),/询价转报价/)
+  assert.match(await view(new Request(docs,{headers:{'x-admin-key':password}})).text(),/询价转报价/)
+  assert.equal((await price(req)).status,403)
+  assert.equal((await status(req)).status,403)
+  assert.equal((await form({action:'login',password},'','https://other.invalid')).status,403)
+  const fields = {inquiry:JSON.stringify(input)}
+  assert.equal((await form(fields,cookie,'https://other.invalid')).status,403)
+  process.env.NEXT_PUBLIC_SUPABASE_URL = root
+  process.env.SUPABASE_SERVICE_ROLE_KEY = randomUUID()
+  t.mock.method(globalThis,'fetch',async()=>Response.json([row]))
+  const quote = await form(fields,cookie)
+  assert.equal(quote.status,200)
+  assert.match(await quote.text(),/CNY 0\.30/)
+  const exit = await form({action:'logout'},cookie)
+  assert.equal(exit.status,303)
+  assert(exit.headers.get('set-cookie')?.includes('Max-Age=0'))
+})
+test('forged, duplicate, cross-host, rotated and expired sessions cannot view or post', async t => {
+  const password = randomUUID()
+  process.env.ADMIN_PASSWORD = password
+  const r = await form({action:'login',password})
+  const cookie = r.headers.get('set-cookie')!.split(';')[0]
+  const forged = cookie.slice(0,-1) + (cookie.endsWith('0') ? '1' : '0')
+  for (const bad of [forged, cookie + '; ' + cookie]) {
+    assert.match(await view(new Request(docs,{headers:{cookie:bad}})).text(),/单证管理登录/)
+    assert.equal((await form({inquiry:'{}'},bad)).status,403)
+  }
+  assert.match(await view(new Request('https://other.invalid/trade-docs',{headers:{cookie}})).text(),/单证管理登录/)
+  process.env.ADMIN_PASSWORD = randomUUID()
+  assert.match(await view(new Request(docs,{headers:{cookie}})).text(),/单证管理登录/)
+  process.env.ADMIN_PASSWORD = password
+  const later = Date.now()+3601000
+  t.mock.method(Date,'now',()=>later)
+  assert.match(await view(new Request(docs,{headers:{cookie}})).text(),/单证管理登录/)
+  assert.equal((await form({inquiry:'{}'},cookie)).status,403)
 })
