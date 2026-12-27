@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { generateKeyPairSync, sign } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
 import { assemble, owner } from '../lib/order-source'
 import {
@@ -14,7 +13,6 @@ import {
   share,
   type Query,
 } from '../lib/trade-flow'
-import { identity } from '../lib/trade-access'
 import { GET, HEAD } from '../app/q/[token]/route'
 
 const no = 'DEDA-20261227-TEST'
@@ -127,47 +125,15 @@ test('isolated five-table flow, no external services', async () => {
     await db.close()
   }
 })
-test('signed identity verifies issuer, intended audience and Bill subject', async (t) => {
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const issuer = 'https://test-only.cloudflareaccess.com'
-  const prev = { ...process.env }
-  t.after(() => {
-    process.env = prev
-  })
-  Object.assign(process.env, {
-    TRADE_ACCESS_ISSUER: issuer,
-    TRADE_FLOW_ENABLED: '1',
-    TRADE_BILL_AUD: 'TEST_ADMIN',
-    TRADE_BILL_SUB: 'TEST_BILL',
-    TRADE_CUSTOMER_AUD: 'TEST_CUSTOMER',
-  })
-  t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'fixture' }] }),
-  )
-  const request = (sub: string, exp = Date.now() + 60000) => {
-    const encode = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url')
-    const base =
-      encode({ alg: 'RS256', kid: 'fixture' }) +
-      '.' +
-      encode({
-        iss: issuer,
-        aud: ['TEST_ADMIN'],
-        exp: Math.floor(exp / 1000),
-        type: 'app',
-        email: source[0].email,
-        sub,
-      })
-    return new Request('https://example.invalid/trade-docs', {
-      headers: {
-        'cf-access-jwt-assertion':
-          base + '.' + sign('sha256', Buffer.from(base), privateKey).toString('base64url'),
-      },
-    })
-  }
-  assert.equal(await identity(request('TEST_BILL'), 'bill'), order.ref)
-  await assert.rejects(identity(request('TEST_OTHER'), 'bill'))
-  await assert.rejects(identity(request('TEST_BILL'), 'reader'))
-  await assert.rejects(identity(request('TEST_BILL', 1), 'bill'))
+test('no link consumption by GET, HEAD or disabled route', () => {
   assert.equal(HEAD().status, 403)
-  assert.equal((await GET(new Request('https://example.invalid/q/' + 'a'.repeat(64)))).status, 403)
+  assert.equal(GET(new Request('https://example.invalid/q/' + 'a'.repeat(64))).status, 403)
+  const flag = process.env.TRADE_FLOW_ENABLED
+  try {
+    delete process.env.TRADE_FLOW_ENABLED
+    assert.equal(GET(new Request('https://example.invalid/q/open')).status, 403)
+  } finally {
+    if (flag === undefined) delete process.env.TRADE_FLOW_ENABLED
+    else process.env.TRADE_FLOW_ENABLED = flag
+  }
 })

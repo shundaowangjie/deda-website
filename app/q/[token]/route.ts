@@ -1,4 +1,6 @@
-import { identity, transaction } from '@/lib/trade-access'
+import { randomBytes } from 'node:crypto'
+import { owner } from '@/lib/order-source'
+import { enabled, transaction } from '@/lib/trade-access'
 import { redeem } from '@/lib/trade-flow'
 import { privateHeaders } from '@/lib/trade-docs'
 import { money } from '@/lib/trade-pdf'
@@ -9,11 +11,66 @@ const deny = () => new Response(null, { status: 403, headers: privateHeaders })
 export function HEAD() {
   return deny()
 }
-export async function GET(req: Request) {
+const validPath = (req: Request) =>
+  enabled() && new URL(req.url).pathname === '/q/open' && !new URL(req.url).search
+
+// GET and link preview crawlers never consume a quote.
+export function GET(req: Request) {
+  if (!validPath(req)) return deny()
+  const nonce = randomBytes(18).toString('base64')
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEDA · Open quotation</title><main><h1>DEDA · Quotation</h1>
+<p>Enter the email used for your inquiry. Open once only. Save a copy before closing.</p>
+<form method="post" action="/q/open" autocomplete="off">
+<label>Inquiry email <input type="email" name="email" maxlength="320" required></label>
+<input type="hidden" name="token"><button disabled>View quotation once</button></form>
+<noscript>Enable JavaScript to open this link.</noscript>
+<script nonce="${nonce}">
+const key = location.hash.slice(1);
+history.replaceState(null, '', '/q/open');
+if (/^[a-f0-9]{64}$/.test(key)) {
+  document.forms[0].elements.namedItem('token').value = key;
+  document.querySelector('button').disabled = false;
+} else document.forms[0].textContent = 'Open the complete link provided to you.';
+</script></main></html>`,
+    {
+      headers: {
+        ...privateHeaders,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': `default-src 'none'; base-uri 'none'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; form-action 'self'`,
+      },
+    },
+  )
+}
+
+// Consume a link, never accept a quote ID, owner hash or line overrides.
+export async function POST(req: Request) {
   try {
-    const token = new URL(req.url).pathname.split('/').pop()!
-    if (!/^[0-9a-f]{64}$/.test(token)) return deny()
-    const ref = await identity(req, 'reader')
+    if (
+      !validPath(req) ||
+      req.method !== 'POST' ||
+      !req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
+      Number(req.headers.get('content-length')) > 2048 ||
+      (req.headers.has('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin')
+    )
+      return deny()
+    const raw = await req.text()
+    if (raw.length > 2048) return deny()
+    const form = new URLSearchParams(raw)
+    const token = form.get('token'),
+      email = form.get('email')
+    if (
+      Array.from(form).length !== 2 ||
+      !token ||
+      !/^[0-9a-f]{64}$/.test(token) ||
+      !email ||
+      email.length > 320 ||
+      !/^\S+@\S+$/.test(email)
+    )
+      return deny()
+    const ref = owner(email)
     const q = await transaction('reader', (run) => redeem(run, token, ref))
     return new Response(
       '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · Quotation</title><h1>DEDA · Quotation</h1>' +

@@ -1,9 +1,9 @@
-import { enabled, identity, transaction } from './trade-access'
+import { enabled, transaction } from './trade-access'
 import { readOrder, recent, check } from './order-source'
 import { archive, confirmQuote, issue, loadQuote, save, share } from './trade-flow'
 import { money, titles, type Kind } from './trade-pdf'
 import { privateHeaders } from './trade-docs'
-import { formContext, proofCookie } from './trade-session'
+import { formContext, proofCookie, passwordSession } from './trade-session'
 
 export const escapeHtml = (x: unknown) =>
   String(x)
@@ -71,7 +71,7 @@ export async function screen(req: Request, data: FormData) {
     check(/^[0-9a-f-]{36}$/.test(id))
     if (a === 'confirm') {
       check(data.get('agree') === 'yes')
-      await identity(req, 'bill')
+      check(passwordSession(req))
       await transaction('bill', (run) => confirmQuote(run, id, readOrder))
     } else if (a === 'issue') {
       check(Object.hasOwn(titles, k))
@@ -81,14 +81,9 @@ export async function screen(req: Request, data: FormData) {
           id,
           k,
           k === 'PL'
-            ? [
-                data.get('boxes'),
-                'boxes /',
-                data.get('gross'),
-                'kg gross /',
-                data.get('net'),
-                'kg net',
-              ].join(' ')
+            ? [data.get('boxes'), 'boxes /', data.get('gross'), 'kg gross /', data.get('net'), 'kg net'].join(
+                ' ',
+              )
             : '',
           readOrder,
         ),
@@ -103,10 +98,16 @@ export async function screen(req: Request, data: FormData) {
         },
       })
     } else if (a === 'share') {
-      check(process.env.TRADE_CUSTOMER_AUD && process.env.TRADE_ACCESS_ISSUER)
+      check(passwordSession(req))
+      const host = new URL(req.url).hostname
+      const base = /^[a-f0-9]{8}-deda-website-pilot\.zuolw2010\.workers\.dev$/.test(host)
+        ? 'https://' + host
+        : 'https://products.dedaautoparts.com'
       const token = await transaction('writer', (run) => share(run, id))
       notice =
-        '<p>仅显示一次，未外发。需客户本人验证，首次查看后失效。</p><code>https://products.dedaautoparts.com/q/' +
+        '<p>仅显示一次，未外发。持链接且知道原询价邮箱即可查看报价一次，不能证明本人身份。自报价创建起最多 7 天有效。</p><code>' +
+        base +
+        '/q/open#' +
         token +
         '</code>'
     } else check(a === 'open')
@@ -122,10 +123,10 @@ export async function screen(req: Request, data: FormData) {
   const o = q.order,
     pi = docs.some((d) => d.kind === 'PI')
   let controls = ''
-  if (!q.approved && q.valid && o.snapshot.verified)
+  if (passwordSession(req) && !q.approved && q.valid && o.snapshot.verified)
     controls = post(
       'confirm',
-      'Bill 确认并锁定',
+      '使用管理密码会话确认并锁定',
       key,
       '',
       '<label><input type="checkbox" required name="agree" value="yes">已核对原单、客户、单价及数量</label>',
@@ -145,7 +146,7 @@ export async function screen(req: Request, data: FormData) {
             : '',
         )
     }
-    if (q.valid) controls += post('share', '创建一次性报价链接', key)
+    if (passwordSession(req) && q.valid) controls += post('share', '创建一次性报价链接', key)
   }
   return page(
     '<h2>' +
