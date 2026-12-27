@@ -1,3 +1,4 @@
+import { displayFields, displaySpecs, quantityText } from '@/lib/catalog-review'
 import { cleanEnglishName } from '@/lib/product-name'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!data) return { title: `${t('notFound')} - DEDA Auto Parts` }
 
-  const { name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model } = { ...data, name_en: cleanEnglishName(slug, data.name_en) }
+  const { name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model } = { ...displayFields(slug, data, locale), name_en: cleanEnglishName(slug, data.name_en) }
   // 模板空值隐藏：OEM 为空时不渲染 "| OEM -" / "OEM号 -" / "OEM N/A" 占位
   const oem = oem_number?.trim() || undefined
   // 铁流试点(2026-12-15 Bill批)：标题「英文名＋OE号＋车型/发动机＋品牌」，两周看GSC再扩
@@ -99,14 +100,14 @@ export default async function ProductPage({ params }: Props) {
     moq,
     packaging,
     cross_reference,
-  } = { ...data, name_en: cleanEnglishName(slug, data.name_en) }
+  } = { ...displayFields(slug, data, locale), name_en: cleanEnglishName(slug, data.name_en) }
 
   // 模板空值隐藏：与 generateMetadata 共用同一口径，OEM 为空时隐藏相关行与占位
   const oem = oem_number?.trim() || undefined
 
   // specs 里与新列重复的键（发动机／适配车型）以列值为准，列有值时不再重复显示；列为空则保留 specs 原值
   // 模板空值隐藏：specs 值为空（null/空串）时整行不渲染，避免出现空值或 "null"；内部键（confidence、field_source、image_source、source_file、price_source、description_source 等 *_source/source_* 溯源键）不对外显示，正常规格保留
-  const specRows =
+  const specRows = displaySpecs(slug, locale,
     specs && typeof specs === 'object'
       ? Object.entries(specs)
           .filter(([k, v]) => {
@@ -117,7 +118,7 @@ export default async function ProductPage({ params }: Props) {
             return true
           })
           .map(([k, v]) => [k, String(v)])
-      : []
+      : [], data.engine_model)
 
   // 替换品牌编号 cross_reference 为 JSONB：对象/数组/字符串均按文本展示
   const crossRefText =
@@ -213,7 +214,7 @@ export default async function ProductPage({ params }: Props) {
             ['Does the price include tax?','Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
             ['How do I pay?','Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
             ['How do I get a quote?','Send the OE number or a product photo via WhatsApp +86 17661969056.'],
-            ['What is the MOQ?', moq != null ? `MOQ is ${moq} pcs.` : 'Confirmed per product and order when you inquire.'],
+            ['What is the MOQ?', moq != null ? quantityText(slug, moq) : 'Confirmed per product and order when you inquire.'],
           ]).map(([q,a]) => ({ '@type':'Question', name:q, acceptedAnswer:{'@type':'Answer', text:a} }))
         }) }} />
       )}
@@ -397,7 +398,7 @@ export default async function ProductPage({ params }: Props) {
                       ['Does the price include tax?', 'Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
                       ['How do I pay?', 'Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
                       ['How do I get a quote?', 'Send the OE number or a product photo via WhatsApp +86 17661969056.'],
-                      ['What is the MOQ?', moq != null ? `MOQ is ${moq} pcs.` : 'Confirmed per product and order when you inquire.'],
+                      ['What is the MOQ?', moq != null ? quantityText(slug, moq) : 'Confirmed per product and order when you inquire.'],
                     ]
               ).map(([q, a], i) => (
                 <div key={q}>
