@@ -170,3 +170,18 @@ test('forged, duplicate, cross-host, rotated and expired sessions cannot view or
   assert.match(await view(new Request(docs,{headers:{cookie}})).text(),/单证管理登录/)
   assert.equal((await form({inquiry:'{}'},cookie)).status,403)
 })
+
+test('production forwarding accepts only the public origin on the exact Worker', async () => {
+  const worker = 'https://deda-website-pilot.zuolw2010.workers.dev'
+  const site = 'https://products.dedaautoparts.com'
+  const password = randomUUID()
+  process.env.ADMIN_PASSWORD = password
+  const send = (host:string,origin:string) => preview(new Request(host+'/trade-docs',{
+    method:'POST', headers:{origin}, body:new URLSearchParams({action:'login',password}),
+  }))
+  assert.equal((await send(worker,site)).status,303)
+  assert.equal((await send(worker,root)).status,403)
+  assert.equal((await send(worker,site+'.invalid')).status,403)
+  assert.equal((await send(root,site)).status,403)
+  assert.equal((await send(site,worker)).status,403)
+})

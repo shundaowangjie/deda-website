@@ -38,7 +38,13 @@ export function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (req.headers.get('origin') !== new URL(req.url).origin) return failure(403, 'forbidden')
+  // The public domain forwards the browser Origin to the production Worker.
+  // Trust only this exact pair, never arbitrary forwarded hosts or preview subdomains.
+  const source = req.headers.get('origin')
+  const target = new URL(req.url).origin
+  const viaProductionWorker = source === 'https://products.dedaautoparts.com' &&
+    target === 'https://deda-website-pilot.zuolw2010.workers.dev'
+  if (source !== target && !viaProductionWorker) return failure(403, 'forbidden')
   if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
       Number(req.headers.get('content-length')) > 131072) return failure(400, 'invalid')
   try {
