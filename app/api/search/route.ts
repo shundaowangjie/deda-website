@@ -1,3 +1,4 @@
+import { withEnglishName } from '@/lib/product-name'
 import { NextRequest, NextResponse } from 'next/server'
 import { tryGetSupabase } from '@/lib/supabase'
 
@@ -61,8 +62,8 @@ export async function GET(req: NextRequest) {
       )
       .in('status', ['published', 'active'])
       .limit(maxRows)
-    return NextResponse.json({ ok: true, results: (fb || []) as SearchRow[], expanded })
+    return NextResponse.json({ ok: true, results: ((fb || []) as SearchRow[]).map(withEnglishName), expanded })
   }
 
-  return NextResponse.json({ ok: true, results: (results || []) as SearchRow[], expanded })
+  return NextResponse.json({ ok: true, results: ((results || []) as SearchRow[]).map(withEnglishName), expanded })
 }

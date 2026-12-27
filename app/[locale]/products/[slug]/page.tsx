@@ -1,3 +1,4 @@
+import { cleanEnglishName } from '@/lib/product-name'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!data) return { title: `${t('notFound')} - DEDA Auto Parts` }
 
-  const { name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model } = data
+  const { name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model } = { ...data, name_en: cleanEnglishName(slug, data.name_en) }
   // 模板空值隐藏：OEM 为空时不渲染 "| OEM -" / "OEM号 -" / "OEM N/A" 占位
   const oem = oem_number?.trim() || undefined
   // 铁流试点(2026-12-15 Bill批)：标题「英文名＋OE号＋车型/发动机＋品牌」，两周看GSC再扩
@@ -98,7 +99,7 @@ export default async function ProductPage({ params }: Props) {
     moq,
     packaging,
     cross_reference,
-  } = data
+  } = { ...data, name_en: cleanEnglishName(slug, data.name_en) }
 
   // 模板空值隐藏：与 generateMetadata 共用同一口径，OEM 为空时隐藏相关行与占位
   const oem = oem_number?.trim() || undefined
