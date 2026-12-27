@@ -1,11 +1,12 @@
 import { draft, failure } from '@/lib/trade-docs'
-import { canView, htmlHeaders, login, loginPage, logout } from '@/lib/trade-session'
+import { canView, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
 
 export const dynamic = 'force-dynamic'
 const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 const money = (n: number | null) => n == null ? '待核实' : Math.floor(n / 100) + '.' + String(n % 100).padStart(2, '0')
-function view(doc?: Awaited<ReturnType<typeof draft>>) {
+function view(req: Request, doc?: Awaited<ReturnType<typeof draft>>) {
+  const {headers,input} = formContext(req)
   return new Response(`<!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · 单证管理</title>
 <style>body{background:#f4f6fa;color:#142f49;font:16px/1.6 system-ui;margin:0}main{max-width:960px;margin:auto;padding:4vw}
@@ -15,10 +16,10 @@ button{padding:10px 16px;border:0;border-radius:6px;background:#164775;color:whi
 button:disabled{background:#e1e6ee;color:#536579}table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid #dae1eb;text-align:left;padding:10px}strong{color:#994600}
 @media print{form,nav{display:none}}</style></head><body><main>
-<form method="post" action="/trade-docs" style="float:right"><button name="action" value="logout">退出登录</button></form>
+<form method="post" action="/trade-docs" style="float:right">${input}<button name="action" value="logout">退出登录</button></form>
 <b>DEDA Auto Parts · 单证管理</b><h1>询价转报价</h1>
 <strong>内部草稿 · 尚未同步 CRM，不可签发或对外发送</strong>
-<form method="post" action="/trade-docs" autocomplete="off"><section>
+<form method="post" action="/trade-docs" autocomplete="off">${input}<section>
 <label>导入询价 JSON（customer、items，每项填写 oe 或 sku 及 qty）<textarea name="inquiry" maxlength="32768" required></textarea></label>
 <button>生成未税报价草稿</button> 仅使用已发布产品的 CNY 参考价，不导入外部价格。</section></form>
 ${doc ? `<section><h2>QUOTATION · 报价草稿</h2>
@@ -30,11 +31,11 @@ ${doc ? `<section><h2>QUOTATION · 报价草稿</h2>
 <p>运费另议 · 先款后货 · 正式报价有效期 7 天</p></section>` : ''}
 <nav>须核对 CRM 原单并取得 Bill 确认记录后方可签发。
 <button disabled>PI</button> <button disabled>合同</button> <button disabled>CI</button> <button disabled>PL</button></nav>
-</main></body></html>`, { headers: htmlHeaders })
+</main></body></html>`, { headers })
 }
 
 export function GET(req: Request) {
-  return canView(req) ? view() : loginPage()
+  return canView(req) ? view(req) : loginPage(req)
 }
 
 export async function POST(req: Request) {
@@ -44,18 +45,24 @@ export async function POST(req: Request) {
   const target = new URL(req.url).origin
   const viaProductionWorker = source === 'https://products.dedaautoparts.com' &&
     target === 'https://deda-website-pilot.zuolw2010.workers.dev'
-  if (source !== target && !viaProductionWorker) return failure(403, 'forbidden')
+  const site = req.headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin' && site !== 'none') return failure(403, 'forbidden')
+  const needsProof = source !== target && !viaProductionWorker
+  const proof = proofCookie(req)
+  if (needsProof && !proof) return failure(403, 'forbidden')
   if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
       Number(req.headers.get('content-length')) > 131072) return failure(400, 'invalid')
   try {
     const form = await req.formData()
+    if (needsProof && (form.getAll('formProof').length !== 1 || form.get('formProof') !== proof))
+      return failure(403, 'forbidden')
     const action = form.get('action')
     if (action === 'login') return login(req, form.get('password'))
     if (!canView(req)) return failure(403, 'forbidden')
     if (action === 'logout') return logout()
     const raw = form.get('inquiry')
     if (typeof raw !== 'string') return failure(400, 'invalid')
-    return view(await draft(raw))
+    return view(req, await draft(raw))
   } catch (e) {
     return e instanceof SyntaxError || (e instanceof Error && e.message === 'invalid')
       ? failure(400, 'invalid') : failure(503, 'unavailable')

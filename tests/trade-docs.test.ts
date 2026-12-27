@@ -185,3 +185,31 @@ test('production forwarding accepts only the public origin on the exact Worker',
   assert.equal((await send(root,site)).status,403)
   assert.equal((await send(site,worker)).status,403)
 })
+
+test('rewritten origins require the same host-bound form proof and still require authentication', async () => {
+  const password = randomUUID()
+  process.env.ADMIN_PASSWORD = password
+  const page = view(new Request(docs))
+  const set = page.headers.get('set-cookie')!
+  assert.match(set,/^__Host-deda-form=.*; Path=\/; HttpOnly; Secure; SameSite=Strict$/)
+  const pair = set.split(';')[0]
+  const proof = (await page.text()).match(/name="formProof" value="([a-f0-9]{64})"/)![1]
+  const send = (fields:Record<string,string>,cookie=pair,site='same-origin') => preview(new Request(docs,{
+    method:'POST', headers:{cookie,'sec-fetch-site':site}, body:new URLSearchParams(fields),
+  }))
+  const fields = {action:'login',password,formProof:proof}
+  assert.equal((await send(fields,'')).status,403)
+  assert.equal((await send({...fields,formProof:randomUUID()})).status,403)
+  assert.equal((await send(fields,pair,'cross-site')).status,403)
+  assert.equal((await send({inquiry:'{}',formProof:proof})).status,403)
+  const denied = await send({...fields,password:randomUUID()})
+  assert.equal(denied.status,403)
+  assert((await denied.text()).includes(proof))
+  const result = await send(fields)
+  assert.equal(result.status,303)
+  const session = result.headers.get('set-cookie')!.split(';')[0]
+  const headers = {cookie:pair+'; '+session}
+  const html = await view(new Request(docs,{headers})).text()
+  assert.equal(html.split(proof).length,3)
+  assert.equal((await send({action:'logout',formProof:proof},headers.cookie)).status,303)
+})
