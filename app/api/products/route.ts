@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { withEnglishName } from '@/lib/product-name'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { normalizeOem } from '@/lib/oem'
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
 
     const directResults = directResult.data
     if (directResults && directResults.length > 0) {
-      return NextResponse.json(directResults)
+      return NextResponse.json(directResults.map(withEnglishName))
     }
 
     // 模糊兑底：客户常只记得部分号码（如只输 WG9000360601 没有后缀）
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (fuzzyResult.data && fuzzyResult.data.length > 0) {
-      return NextResponse.json(fuzzyResult.data)
+      return NextResponse.json(fuzzyResult.data.map(withEnglishName))
     }
 
     // 仍未命中则查 product_cross_references.ref_oem
@@ -113,7 +114,7 @@ export async function GET(request: NextRequest) {
       ? crossResult.data.map(ref => (ref as any).products).filter(Boolean)
       : []
 
-    return NextResponse.json(products)
+    return NextResponse.json(products.map(withEnglishName))
   }
 
   // === slug 分支（顶层）===
@@ -133,6 +134,6 @@ export async function GET(request: NextRequest) {
       return errRes(slugResult.error, 'SLUG_QUERY_FAILED')
     }
 
-    return NextResponse.json(slugResult.data ? [slugResult.data] : [])
+    return NextResponse.json(slugResult.data ? [withEnglishName(slugResult.data)] : [])
   }
 }

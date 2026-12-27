@@ -3,6 +3,7 @@
 // 与 ~/workspace/deda-team/第二阶段2.1导航方案稿_品牌墙_2026-11-26.md（Bill 2026-11-26 批）。
 // 注意：V0.2 是内部审核稿，未核厂商原始目录；凡标“待核”的映射，进 V1.0 前须产品岗确认。
 // 品牌墙顺序＝本表顺序：欧洲 6 品牌在前，中国 7 品牌在后（按有价件数降序）。
+import { withEnglishName } from '@/lib/product-name'
 import { unstable_cache } from 'next/cache'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -509,7 +510,7 @@ export async function fetchPartsBrandProducts(
     const ext = ['.webp', '.jpg', '.png'].find((e) =>
       existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${e}`)),
     )
-    return { ...p, img_file: ext ? `${p.slug}${ext}` : null }
+    return { ...withEnglishName(p), img_file: ext ? `${p.slug}${ext}` : null }
   })
   return { products, total }
 }
@@ -557,7 +558,7 @@ export async function fetchBrandProducts(
     const ext = ['.webp', '.jpg', '.png'].find((e) =>
       existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${e}`)),
     )
-    return { ...p, img_file: ext ? `${p.slug}${ext}` : null }
+    return { ...withEnglishName(p), img_file: ext ? `${p.slug}${ext}` : null }
   })
   return { products, total }
 }

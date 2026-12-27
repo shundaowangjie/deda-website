@@ -1,3 +1,4 @@
+import { withEnglishName } from '@/lib/product-name'
 import { tryGetSupabase } from '@/lib/supabase'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -155,7 +156,7 @@ export default async function ProductsPage({
       const ext = ['.webp', '.jpg', '.png'].find((e) =>
         existsSync(join(process.cwd(), 'public', 'products', `${p.slug}${e}`)),
       )
-      return { ...p, img_file: ext ? `${p.slug}${ext}` : null }
+      return { ...withEnglishName(p), img_file: ext ? `${p.slug}${ext}` : null }
     })
   }
 

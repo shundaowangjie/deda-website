@@ -18,9 +18,9 @@ export default function Footer() {
             <p className="text-gray-600 mt-1">👤 {t('sales')}</p>
           </div>
           <div className="sm:text-right">
-            <p className="text-gray-600">📍 山东省济南市天桥区蓝翔路泉利汽配城15C-150</p>
+            <p className="text-gray-600">📍 山东省济南市天桥区蓝翔路泉利重汽城15C-150</p>
             <p className="text-gray-500 text-xs mt-1">
-              Shop 15C-150, Quanli Auto Parts City, No. 15 Lanxiang Road, Tianqiao District, Jinan, Shandong, China
+              Shop 15C-150, Quanli Heavy Truck City, No. 15 Lanxiang Road, Tianqiao District, Jinan, Shandong, China
             </p>
             <p className="text-gray-600 mt-2 flex flex-wrap sm:justify-end gap-4">
               <a
