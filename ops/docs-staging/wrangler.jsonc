@@ -6,5 +6,10 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
+  "hyperdrive": [
+    { "binding": "TRADE_WRITER_HD", "id": "3bd53a9cb1f84df4812f4a843b4cd6aa" },
+    { "binding": "TRADE_BILL_HD", "id": "cf030d0e61c9401ba5b0b00519331739" },
+    { "binding": "TRADE_READER_HD", "id": "76a3a1b8944441a288e05e4e86647903" }
+  ],
   "observability": { "enabled": false }
 }
