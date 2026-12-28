@@ -1,3 +1,4 @@
+import { withBindings, hasBindings } from '../../lib/stage-bindings'
 // Staging-only entry. Never import the catalog, Vite pilot configuration or KV.
 import * as admin from '../../app/trade-docs/route'
 import * as customer from '../../app/q/[token]/route'
@@ -13,7 +14,13 @@ import { recent } from '../../lib/order-source'
 function dbFailure(err: unknown) {
   const code = (err as {code?:unknown})?.code
   if (typeof code === 'string' && /^(28P01|28000|42501|42P01|42703|53300|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|CONNECT_TIMEOUT|CONNECTION_CLOSED|ERR_TLS_CERT_ALTNAME_INVALID|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN)$/.test(code)) return code
-  const msg = err instanceof Error ? err.message : ''
+  const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
+  if (/TLS|certificate|ssl/i.test(String(code||''))) return 'TLS'
+  if (/connection terminated|socket closed|connection closed/i.test(msg)) return 'CLOSED'
+  if (/sasl|scram|authentication/i.test(msg)) return 'DB_AUTH'
+  if (/not a constructor|not a function|not implemented|unsupported|module not found/i.test(msg)) return 'RUNTIME'
+  if (/not allowed|cannot connect|proxy request failed/i.test(msg)) return 'NETWORK'
+  if (/cpu time/i.test(msg)) return 'CPU'
   if (msg === 'blocked') return 'ROLE_CHECK'
   if (/certificate|tls|ssl/i.test(msg)) return 'TLS'
   if (/tenant or user not found/i.test(msg)) return 'POOLER_USER'
@@ -60,12 +67,14 @@ async function readiness() {
       await run("select message from public.rfq_inquiries where source='form' and spam_score=0 order by created_at desc limit 0")
       await run("select id,sku,price from public.products where status='published' limit 0")
     })
+    for (const role of ['bill','reader'] as const)
+      await transaction(role,async run=>{await run('select 1')})
     health = 'ready'
   } catch (e) {
     const code = dbFailure(e)
     health = /TLS|CERT/.test(code) ? 'tls' : /AUTH|28P01|28000|POOLER_USER/.test(code) ? 'auth' :
       /42501|ROLE_CHECK/.test(code) ? 'permissions' : /42P01|42703/.test(code) ? 'schema' :
-      /TIMEOUT/.test(code) ? 'timeout' : 'connection'
+      /TIMEOUT/.test(code) ? 'timeout' : code.toLowerCase()
   }
   return health
 }
@@ -86,14 +95,19 @@ export function configured(env: NodeJS.ProcessEnv) {
 }
 
 export default {
-  async fetch(req: Request) {
+  async fetch(req: Request, env: Parameters<typeof withBindings>[0]) {
+    try { return await withBindings(env, () => handle(req)) }
+    catch { return reject(503) }
+  },
+}
+async function handle(req: Request) {
     try {
       const url = new URL(req.url)
       if (url.origin !== stage) return reject(404)
       const path = url.pathname
       const active = process.env.TRADE_FLOW_ENABLED === '1'
       if (path === '/__stage' && req.method === 'GET') {
-        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'pg-6543-v2',
+        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: hasBindings() ? 'hd-v3' : 'pg-6543-v3',
           db: active && configured(process.env) ? await readiness() : 'disabled',
           state: !active ? 'off' : configured(process.env) ? 'configured' : 'blocked'
         }, { headers: privateHeaders })
@@ -123,6 +137,4 @@ export default {
       if (path === '/api/trade-docs/status' && req.method === 'POST') return await status.POST(req)
       return reject(404)
     } catch { return reject(503) }
-  },
-}
-
+  }

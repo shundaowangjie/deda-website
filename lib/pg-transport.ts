@@ -1,3 +1,4 @@
+import { bindingFor } from './stage-bindings'
 import { Client } from 'pg'
 
 // One client for the entire transaction, including SET LOCAL ROLE. Do not retry writes.
@@ -5,9 +6,10 @@ export async function pgTransaction<T>(
   url: string,
   fn: (query: (sql: string, params?: unknown[]) => Promise<Record<string,string>[]>) => Promise<T>,
 ): Promise<T> {
+  const proxy = bindingFor(url)
   const client = new Client({
-    connectionString: url,
-    ssl: { rejectUnauthorized: true },
+    // Hyperdrive terminates the local binding and handles origin TLS itself.
+    ...(proxy ? {connectionString: proxy} : {connectionString: url, ssl: { rejectUnauthorized: true }}),
     connectionTimeoutMillis: 8000,
     query_timeout: 10000,
   })

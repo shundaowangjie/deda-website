@@ -33,8 +33,8 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
       source text,product_id int,quantity int,message text,spam_score int);
     create table public.products(id int,sku text,slug text,name_en text,oem_number text,price numeric,status text);
     insert into public.rfq_inquiries values(1,'2026-12-27','TEST ONLY','test@example.invalid','TEST','TEST',
-      'form',1,3,'[DEDA-20261227-TEST] test1 x3 @¥1.1(ex-tax)',0);
-    insert into public.products values(1,'TEST-1','test1','TEST ONLY','TEST',1.10,'published');
+      'form',1,3,'[DEDA-20261228-T001] test1 x3 @¥1.1(ex-tax)',0);
+    insert into public.products values(1,'TEST-B1','test1','TEST ONLY','TEST',1.10,'published');
     grant select on public.rfq_inquiries,public.products to deda_doc_writer;`)
   let active = 0
   class Client {
@@ -67,7 +67,7 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   }
   require.cache[path] = {exports:{Client},loaded:true,id:path,filename:path}
   const email = 'test@example.invalid',
-    no = 'DEDA-20261227-TEST'
+    no = 'DEDA-20261228-T001'
   const password = randomUUID()
   Object.assign(process.env, {
     TRADE_FLOW_ENABLED: '1',
@@ -100,18 +100,23 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
     const fixturePrice = incomplete === 'missing' ? null : '1.10'
     const fixtureName = incomplete === 'pending' ? '待核实' : 'TEST ONLY'
     await sourceDB.query('update public.products set price=$1,name_en=$2', [fixturePrice, fixtureName])
-    const blocked = await post({ action: 'draft', id: no })
+    const n = incomplete === 'missing' ? 2 : 3
+    const fixture = 'DEDA-20261228-T00'+n
+    await sourceDB.query('update public.products set sku=$1,slug=$2', ['TEST-B'+n,'test'+n])
+    await sourceDB.query('update public.rfq_inquiries set message=$1', ['['+fixture+'] test'+n+' x3'])
+    const blocked = await post({ action: 'draft', id: fixture })
     assert.equal(blocked.status, 200)
     await db.exec('set session authorization postgres;reset role')
-    const blockedRows = (await db.query('select id,total_minor from deda_docs.quotes order by revision desc'))
+    const blockedRows = (await db.query('select id,total_minor from deda_docs.quotes order by created_at desc'))
       .rows
     assert.equal(blockedRows.length, incomplete === 'missing' ? 1 : 2)
     assert.equal(blockedRows[0].total_minor, null)
     const blockedID = blockedRows[0].id
     assert.equal((await post({ action: 'confirm', id: blockedID, agree: 'yes' })).status, 409)
     assert.equal((await post({ action: 'issue', id: blockedID, kind: 'PI' })).status, 409)
+    t.diagnostic('T00'+n+' '+incomplete+' total null confirm=409 PI=409')
   }
-  await sourceDB.exec("update public.products set name_en='TEST ONLY'")
+  await sourceDB.exec("update public.products set name_en='TEST ONLY',sku='TEST-B1',slug='test1'; update public.rfq_inquiries set message='[DEDA-20261228-T001] test1 x3 @¥1.1(ex-tax)'")
   const draft = await post({ action: 'draft', id: no })
   assert.equal(draft.status, 200)
   const html = await draft.text()
@@ -137,6 +142,7 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   assert.match(preview.headers.get('content-disposition'), /DRAFT-PI/)
   assert.equal((await db.query('select count(*) n from deda_docs.documents')).rows[0].n, 0)
   assert.equal((await db.query('select is_called from deda_docs.pi_seq')).rows[0].is_called, false)
+  t.diagnostic("T001 CNY 3.30 approved, PI locked 409, preview downloaded, sequence unused")
   // Isolated fixture only. No connection to any payment service.
   process.env.TRADE_PI_BANK_JSON = JSON.stringify({
     approved: true,
@@ -185,6 +191,7 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
     "update deda_docs.links set expires_at=clock_timestamp()-interval '1 second' where used_at is null",
   )
   assert.equal((await view(email, { token: expired })).status, 403)
+  t.diagnostic("T001 offline-only bank fixture: five PDFs, customer view=200, replay/expired=403")
   for (const verb of ['PATCH', 'PUT', 'DELETE']) assert.equal(customer[verb], undefined)
 })
 
