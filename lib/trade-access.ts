@@ -3,6 +3,13 @@ import { check } from './order-source'
 import type { Query } from './trade-flow'
 export const enabled = () => process.env.TRADE_FLOW_ENABLED === '1'
 export type Role = 'reader' | 'writer' | 'bill'
+// Only the isolated staging pooler is remapped. Keep the login and all credentials intact.
+export function transactionUrl(value: string) {
+  const url = new URL(value)
+  if (/^aws-[0-9]+-us-east-2\.pooler\.supabase\.com$/.test(url.hostname) &&
+      url.username.endsWith('.xmzxralfmggiombozpcq') && url.port === '5432') url.port = '6543'
+  return url.toString()
+}
 export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>): Promise<T> {
   const url = {
     reader: process.env.TRADE_READER_DB,
@@ -10,10 +17,12 @@ export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>)
     bill: process.env.TRADE_BILL_DB,
   }[role]
   check(enabled() && url && /^postgres(ql)?:\/\//.test(url) && !new URL(url).search)
-  const db = postgres(url, {
+  const db = postgres(transactionUrl(url), {
     max: 1,
     prepare: false,
-    ssl: { rejectUnauthorized: false },
+    ssl: 'verify-full',
+    max_pipeline: 1,
+    fetch_types: false,
     connect_timeout: 8,
     onnotice: () => {},
   })
@@ -35,3 +44,4 @@ export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>)
     await db.end({ timeout: 1 })
   }
 }
+

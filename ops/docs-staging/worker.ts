@@ -15,7 +15,7 @@ function dbFailure(err: unknown) {
   if (typeof code === 'string' && /^(28P01|28000|42501|42P01|42703|53300|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|CONNECT_TIMEOUT|CONNECTION_CLOSED|ERR_TLS_CERT_ALTNAME_INVALID|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN)$/.test(code)) return code
   const msg = err instanceof Error ? err.message : ''
   if (msg === 'blocked') return 'ROLE_CHECK'
-  if (/certificate|tls|ssl/i.test(msg)) return 'TLS_' + msg.replace(/[^A-Za-z0-9 ]/g,'').slice(0,60).replace(/ /g,'_')
+  if (/certificate|tls|ssl/i.test(msg)) return 'TLS'
   if (/tenant or user not found/i.test(msg)) return 'POOLER_USER'
   if (/password authentication failed/i.test(msg)) return 'DB_AUTH'
   if (/connect_timeout|timeout/i.test(msg)) return 'TIMEOUT'
@@ -32,17 +32,6 @@ async function listCheck(req: Request, form: FormData) {
     await recent()
   } catch (e) {
     return fail('RFQ_DB_' + dbFailure(e))
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
-    if (!redirectReady()) return fail('RFQ_RUNTIME')
-    if (!/^[\x21-\x7e]+$/.test(key)) return fail('RFQ_KEY_FORMAT')
-    try {
-      const headers = new Headers({apikey:key})
-      if (!key.startsWith('sb_secret_')) headers.set('Authorization','Bearer ' + key)
-      const res = await fetch('https://' + project + '.supabase.co/rest/v1/rfq_inquiries?select=message,created_at&source=eq.form&spam_score=eq.0&order=created_at.desc&limit=0',
-        {headers,redirect:'error',cache:'no-store'})
-      await res.body?.cancel().catch(() => {})
-      return fail(res.ok ? 'RFQ_SDK' : 'RFQ_HTTP_' + res.status)
-    } catch { return fail('RFQ_TRANSPORT') }
   }
   let selected = false
   try {
@@ -58,23 +47,39 @@ const project = 'xmzxralfmggiombozpcq'
 const stage = 'https://deda-docs-staging.zuolw2010.workers.dev'
 const reject = (code: number) => new Response(null, { status: code, headers: privateHeaders })
 
-// Construct only. No network, credentials, or database access in the public readiness check.
-function redirectReady() {
+// Isolate-local throttle. Only return a coarse health classification, never query data.
+let nextCheck = 0
+let health = 'checking'
+async function readiness() {
+  if (Date.now() < nextCheck) return health
+  nextCheck = Date.now() + 60000
+  health = 'checking'
   try {
-    return new Request(stage, { redirect: 'error', cache: 'no-store' }).redirect === 'error'
-  } catch { return false }
+    await transaction('writer', async run => {
+      await run('select id,inquiry_id,revision from deda_docs.quotes order by created_at desc limit 0')
+      await run("select message from public.rfq_inquiries where source='form' and spam_score=0 order by created_at desc limit 0")
+      await run("select id,sku,price from public.products where status='published' limit 0")
+    })
+    health = 'ready'
+  } catch (e) {
+    const code = dbFailure(e)
+    health = /TLS|CERT/.test(code) ? 'tls' : /AUTH|28P01|28000|POOLER_USER/.test(code) ? 'auth' :
+      /42501|ROLE_CHECK/.test(code) ? 'permissions' : /42P01|42703/.test(code) ? 'schema' :
+      /TIMEOUT/.test(code) ? 'timeout' : 'connection'
+  }
+  return health
 }
 
 export function configured(env: NodeJS.ProcessEnv) {
   try {
     if (env.NEXT_PUBLIC_SUPABASE_URL !== 'https://' + project + '.supabase.co' ||
-        !env.ADMIN_PASSWORD || !env.SUPABASE_SERVICE_ROLE_KEY) return false
+        !env.ADMIN_PASSWORD) return false
     return ['writer', 'bill', 'reader'].every(role => {
       const db = new URL(env['TRADE_' + role.toUpperCase() + '_DB'] || '')
       return ['postgresql:', 'postgres:'].includes(db.protocol) &&
         db.username === 'deda_trade_' + role + '.' + project &&
         /^aws-[0-9]+-us-east-2\.pooler\.supabase\.com$/.test(db.hostname) &&
-        db.port === '5432' && db.pathname === '/postgres' && !!db.password &&
+        ['5432','6543'].includes(db.port) && db.pathname === '/postgres' && !!db.password &&
         !db.search && !db.hash
     })
   } catch { return false }
@@ -88,7 +93,8 @@ export default {
       const path = url.pathname
       const active = process.env.TRADE_FLOW_ENABLED === '1'
       if (path === '/__stage' && req.method === 'GET') {
-        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'list-v2', redirectReady: redirectReady(),
+        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'txn-6543-v1',
+          db: active && configured(process.env) ? await readiness() : 'disabled',
           state: !active ? 'off' : configured(process.env) ? 'configured' : 'blocked'
         }, { headers: privateHeaders })
       }
@@ -119,3 +125,4 @@ export default {
     } catch { return reject(503) }
   },
 }
+
