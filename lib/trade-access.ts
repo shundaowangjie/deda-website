@@ -13,7 +13,7 @@ export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>)
   const db = postgres(url, {
     max: 1,
     prepare: false,
-    ssl: 'verify-full',
+    ssl: 'require',
     connect_timeout: 8,
     onnotice: () => {},
   })
