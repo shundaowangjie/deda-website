@@ -15,7 +15,7 @@ function dbFailure(err: unknown) {
   if (typeof code === 'string' && /^(28P01|28000|42501|42P01|42703|53300|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|CONNECT_TIMEOUT|CONNECTION_CLOSED|ERR_TLS_CERT_ALTNAME_INVALID|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN)$/.test(code)) return code
   const msg = err instanceof Error ? err.message : ''
   if (msg === 'blocked') return 'ROLE_CHECK'
-  if (/certificate|tls|ssl/i.test(msg)) return 'TLS'
+  if (/certificate|tls|ssl/i.test(msg)) return 'TLS_' + msg.replace(/[^A-Za-z0-9 ]/g,'').slice(0,60).replace(/ /g,'_')
   if (/tenant or user not found/i.test(msg)) return 'POOLER_USER'
   if (/password authentication failed/i.test(msg)) return 'DB_AUTH'
   if (/connect_timeout|timeout/i.test(msg)) return 'TIMEOUT'
