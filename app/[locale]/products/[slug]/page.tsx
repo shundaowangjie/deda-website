@@ -409,7 +409,7 @@ export default async function ProductPage({ params }: Props) {
                       <>
                         {' '}
                         <a
-                          href={whatsappQuoteLink(locale, { name: name_en, oem, brand: 'TIELIU' })}
+                          href={whatsappQuoteLink(locale, { name: name_en, oem, brand: brand ?? undefined })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-green-700 font-medium hover:underline"
