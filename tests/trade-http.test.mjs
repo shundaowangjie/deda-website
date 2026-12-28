@@ -10,7 +10,7 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   const db = new PGlite(),
     original = { ...process.env }
   const require = createRequire(import.meta.url)
-  const path = require.resolve('postgres'),
+  const path = require.resolve('pg'),
     old = require.cache[path]
   t.after(async () => {
     process.env = original
@@ -36,38 +36,36 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
       'form',1,3,'[DEDA-20261227-TEST] test1 x3 @¥1.1(ex-tax)',0);
     insert into public.products values(1,'TEST-1','test1','TEST ONLY','TEST',1.10,'published');
     grant select on public.rfq_inquiries,public.products to deda_doc_writer;`)
-  let inTransaction = false
-  const mock = (url) => ({
-    begin: async (fn) => {
-      const login = new URL(url).username
-      assert.match(login, /^deda_trade_(writer|bill|reader)$/)
-      const connection = inTransaction ? sourceDB : db
-      return connection.transaction(async (tx) => {
-        if (connection === db) await tx.exec('set local session authorization ' + login)
-        else assert.equal(login, 'deda_trade_writer')
-        const previous = inTransaction
-        inTransaction = true
-        try {
-          return await fn({
-            unsafe: async (s, p) => {
-              if (/from public[.]/i.test(s) && connection === db) {
-                assert.equal(login, 'deda_trade_writer')
-                return sourceDB.transaction(async (reader) => {
-                  await reader.exec('set local role deda_doc_writer')
-                  return (await reader.query(s, p)).rows
-                })
-              }
-              return (await tx.query(s, p)).rows
-            },
-          })
-        } finally {
-          inTransaction = previous
-        }
-      })
-    },
-    end: async () => {},
-  })
-  require.cache[path] = { exports: mock, loaded: true, id: path, filename: path }
+  let active = 0
+  class Client {
+    constructor(options) {
+      assert.equal(options.ssl.rejectUnauthorized, true)
+      this.login = new URL(options.connectionString).username
+      assert.match(this.login, /^deda_trade_(writer|bill|reader)$/)
+    }
+    on() {}
+    async connect() {
+      this.conn = active++ ? sourceDB : db
+    }
+    async query(s,p) {
+      if (s === 'BEGIN') {
+        await this.conn.exec(s)
+        if(this.conn === db) await db.exec('set local session authorization '+this.login)
+        else assert.equal(this.login,'deda_trade_writer')
+        return
+      }
+      if (/from public[.]/i.test(s) && this.conn === db) {
+        assert.equal(this.login,'deda_trade_writer')
+        return sourceDB.transaction(async reader=>{
+          await reader.exec('set local role deda_doc_writer')
+          return reader.query(s,p)
+        })
+      }
+      return this.conn.query(s,p)
+    }
+    async end(){active--}
+  }
+  require.cache[path] = {exports:{Client},loaded:true,id:path,filename:path}
   const email = 'test@example.invalid',
     no = 'DEDA-20261227-TEST'
   const password = randomUUID()
@@ -189,3 +187,4 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   assert.equal((await view(email, { token: expired })).status, 403)
   for (const verb of ['PATCH', 'PUT', 'DELETE']) assert.equal(customer[verb], undefined)
 })
+

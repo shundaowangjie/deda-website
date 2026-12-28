@@ -14,18 +14,21 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
+    "@types/pg": "8.23.1",
     "@vinext/cloudflare": "^1.5.1",
     "next": "16.3.3",
     "next-intl": "^4.14.6",
+    "pg": "8.23.1",
+    "postgres": "4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-webpack": "^19.3.1",
     "vinext": "^1.4.9",
-    "xlsx": "^0.18.5",
-    "postgres": "4.4.0"
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -38,8 +41,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5.9.3",
-    "vite": "^8.4.5",
-    "@electric-sql/pglite": "0.6.4"
+    "vite": "^8.4.5"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

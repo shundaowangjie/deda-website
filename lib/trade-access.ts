@@ -1,4 +1,4 @@
-import postgres from 'postgres'
+import { pgTransaction } from './pg-transport'
 import { check } from './order-source'
 import type { Query } from './trade-flow'
 export const enabled = () => process.env.TRADE_FLOW_ENABLED === '1'
@@ -17,18 +17,7 @@ export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>)
     bill: process.env.TRADE_BILL_DB,
   }[role]
   check(enabled() && url && /^postgres(ql)?:\/\//.test(url) && !new URL(url).search)
-  const db = postgres(transactionUrl(url), {
-    max: 1,
-    prepare: false,
-    ssl: 'verify-full',
-    max_pipeline: 1,
-    fetch_types: false,
-    connect_timeout: 8,
-    onnotice: () => {},
-  })
-  try {
-    return (await db.begin(async (tx) => {
-      const run: Query = async (s, p = []) => Array.from(await tx.unsafe<Record<string, string>[]>(s, p))
+  return pgTransaction(transactionUrl(url), async run => {
       const [me] = await run(
         `select session_user as login from pg_roles where rolname=session_user and not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolreplication
         and pg_has_role(session_user,$1::name,'MEMBER')
@@ -39,9 +28,5 @@ export async function transaction<T>(role: Role, fn: (run: Query) => Promise<T>)
       check(me && me.login === 'deda_trade_' + role)
       await run('set local role deda_doc_' + role)
       return fn(run)
-    })) as T
-  } finally {
-    await db.end({ timeout: 1 })
-  }
+  })
 }
-

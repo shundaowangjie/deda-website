@@ -93,7 +93,7 @@ export default {
       const path = url.pathname
       const active = process.env.TRADE_FLOW_ENABLED === '1'
       if (path === '/__stage' && req.method === 'GET') {
-        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'txn-6543-v1',
+        return Response.json({ site: 'deda-docs-staging', base: 'bfac8cd', diagnostics: 'pg-6543-v2',
           db: active && configured(process.env) ? await readiness() : 'disabled',
           state: !active ? 'off' : configured(process.env) ? 'configured' : 'blocked'
         }, { headers: privateHeaders })
