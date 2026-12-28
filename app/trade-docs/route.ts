@@ -38,7 +38,9 @@ ${doc ? `<section><h2>QUOTATION · 报价草稿</h2>
 }
 
 export function GET(req: Request) {
-  return canView(req) ? view(req) : loginPage(req)
+  const response = canView(req) ? view(req) : loginPage(req)
+  response.headers.set('X-DEDA-PI', 'staging-v1')
+  return response
 }
 
 export async function POST(req: Request) {
@@ -75,3 +77,4 @@ export async function POST(req: Request) {
       ? failure(400, 'invalid') : failure(503, 'unavailable')
   }
 }
+

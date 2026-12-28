@@ -25,14 +25,46 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
     process.env['TRADE_' + role.toUpperCase() + '_DB'] =
       'postgres://deda_trade_' + role + '@fixture.invalid/db'
   }
+  // Separate RFQ source avoids nesting transactions in the same in-memory connection.
+  const sourceDB = new PGlite()
+  t.after(() => sourceDB.close())
+  await sourceDB.exec(`create role deda_doc_writer;
+    create table public.rfq_inquiries(id int,created_at date,name text,email text,company text,country text,
+      source text,product_id int,quantity int,message text,spam_score int);
+    create table public.products(id int,sku text,slug text,name_en text,oem_number text,price numeric,status text);
+    insert into public.rfq_inquiries values(1,'2026-12-27','TEST ONLY','test@example.invalid','TEST','TEST',
+      'form',1,3,'[DEDA-20261227-TEST] test1 x3 @¥1.1(ex-tax)',0);
+    insert into public.products values(1,'TEST-1','test1','TEST ONLY','TEST',1.10,'published');
+    grant select on public.rfq_inquiries,public.products to deda_doc_writer;`)
+  let inTransaction = false
   const mock = (url) => ({
-    begin: async (fn) =>
-      db.transaction(async (tx) => {
-        const login = new URL(url).username
-        assert.match(login, /^deda_trade_(writer|bill|reader)$/)
-        await tx.exec('set local session authorization ' + login)
-        return fn({ unsafe: async (s, p) => (await tx.query(s, p)).rows })
-      }),
+    begin: async (fn) => {
+      const login = new URL(url).username
+      assert.match(login, /^deda_trade_(writer|bill|reader)$/)
+      const connection = inTransaction ? sourceDB : db
+      return connection.transaction(async (tx) => {
+        if (connection === db) await tx.exec('set local session authorization ' + login)
+        else assert.equal(login, 'deda_trade_writer')
+        const previous = inTransaction
+        inTransaction = true
+        try {
+          return await fn({
+            unsafe: async (s, p) => {
+              if (/from public[.]/i.test(s) && connection === db) {
+                assert.equal(login, 'deda_trade_writer')
+                return sourceDB.transaction(async (reader) => {
+                  await reader.exec('set local role deda_doc_writer')
+                  return (await reader.query(s, p)).rows
+                })
+              }
+              return (await tx.query(s, p)).rows
+            },
+          })
+        } finally {
+          inTransaction = previous
+        }
+      })
+    },
     end: async () => {},
   })
   require.cache[path] = { exports: mock, loaded: true, id: path, filename: path }
@@ -43,46 +75,13 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
     TRADE_FLOW_ENABLED: '1',
     ADMIN_PASSWORD: password,
     NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.invalid',
-    SUPABASE_SERVICE_ROLE_KEY: randomUUID(),
   })
-  let fixturePrice = '1.10',
-    fixtureName = 'TEST ONLY'
-  t.mock.method(globalThis, 'fetch', async (input, init) => {
-    const url = new URL(typeof input === 'string' ? input : (input.url ?? input))
-    assert.equal(init?.method || 'GET', 'GET')
-    assert.equal(url.hostname, 'fixture.invalid')
-    if (url.pathname === '/rest/v1/rfq_inquiries')
-      return Response.json([
-        {
-          id: 1,
-          created_at: '2026-12-27',
-          name: 'TEST ONLY',
-          email,
-          company: 'TEST',
-          country: 'TEST',
-          source: 'form',
-          product_id: 1,
-          quantity: 3,
-          message: '[' + no + '] test1 x3 @¥1.1(ex-tax)',
-          spam_score: 0,
-        },
-      ])
-    assert.equal(url.pathname, '/rest/v1/products')
-    return Response.json([
-      {
-        id: 1,
-        sku: 'TEST-1',
-        slug: 'test1',
-        name_en: fixtureName,
-        oem_number: 'TEST',
-        price: fixturePrice,
-        status: 'published',
-      },
-    ])
-  })
+  delete process.env.TRADE_PI_BANK_JSON
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY
+  t.mock.method(globalThis, 'fetch', async () => assert.fail('no external request allowed'))
   const { GET, POST } = require('../app/trade-docs/route.ts'),
     customer = require('../app/q/[token]/route.ts')
-  const origin = 'https://example.invalid',
+  const origin = 'https://deda-docs-staging.zuolw2010.workers.dev',
     url = origin + '/trade-docs'
   let cookie = GET(new Request(url)).headers.get('set-cookie').split(';')[0]
   const formProof = cookie.split('=')[1]
@@ -100,19 +99,21 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   assert.match(await GET(new Request(url, { headers: { cookie } })).text(), /选择独立站询价/)
   assert.ok((await (await post({ action: 'list' })).text()).includes(no))
   for (const incomplete of ['missing', 'pending']) {
-    fixturePrice = incomplete === 'missing' ? null : '1.10'
-    fixtureName = incomplete === 'pending' ? '待核实' : 'TEST ONLY'
+    const fixturePrice = incomplete === 'missing' ? null : '1.10'
+    const fixtureName = incomplete === 'pending' ? '待核实' : 'TEST ONLY'
+    await sourceDB.query('update public.products set price=$1,name_en=$2', [fixturePrice, fixtureName])
     const blocked = await post({ action: 'draft', id: no })
     assert.equal(blocked.status, 200)
     await db.exec('set session authorization postgres;reset role')
-    const blockedRows = (await db.query('select id,total_minor from deda_docs.quotes order by revision desc')).rows
+    const blockedRows = (await db.query('select id,total_minor from deda_docs.quotes order by revision desc'))
+      .rows
     assert.equal(blockedRows.length, incomplete === 'missing' ? 1 : 2)
     assert.equal(blockedRows[0].total_minor, null)
     const blockedID = blockedRows[0].id
     assert.equal((await post({ action: 'confirm', id: blockedID, agree: 'yes' })).status, 409)
     assert.equal((await post({ action: 'issue', id: blockedID, kind: 'PI' })).status, 409)
   }
-  fixtureName = 'TEST ONLY'
+  await sourceDB.exec("update public.products set name_en='TEST ONLY'")
   const draft = await post({ action: 'draft', id: no })
   assert.equal(draft.status, 200)
   const html = await draft.text()
@@ -129,12 +130,38 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
     (await db.query('select approved_by from deda_docs.confirmations')).rows[0].approved_by,
     'deda_trade_bill',
   )
+  assert.equal((await post({ action: 'previewPI', id }, { cookie: proofOnly })).status, 403)
+  const locked = await (await post({ action: 'open', id })).text()
+  assert.match(locked, /正式 PI 已锁定/)
+  assert.doesNotMatch(locked, /签发正式 PI/)
+  assert.equal((await post({ action: 'issue', id, kind: 'PI' })).status, 409)
+  const preview = await post({ action: 'previewPI', id })
+  assert.match(preview.headers.get('content-disposition'), /DRAFT-PI/)
+  assert.equal((await db.query('select count(*) n from deda_docs.documents')).rows[0].n, 0)
+  assert.equal((await db.query('select is_called from deda_docs.pi_seq')).rows[0].is_called, false)
+  // Isolated fixture only. No connection to any payment service.
+  process.env.TRADE_PI_BANK_JSON = JSON.stringify({
+    approved: true,
+    currency: 'CNY',
+    beneficiary: 'Jinan DEDA Auto Parts Co., Ltd.',
+    bank: 'OFFLINE FIXTURE',
+    account: 'NONPAYABLE',
+    swift: 'ZZZZZZ00',
+  })
+  assert.equal(
+    (await post({ action: 'issue', id, kind: 'PI' }, { cookie: proofOnly, 'x-admin-key': password })).status,
+    409,
+  )
   for (const kind of ['PI', 'Q', 'CT', 'CI', 'PL']) {
     assert.equal((await post({ action: 'issue', id, kind, boxes: '1', gross: '2', net: '1' })).status, 200)
     const file = await post({ action: 'download', kind, id })
     assert.equal(file.headers.get('content-type'), 'application/pdf')
     assert.ok((await file.text()).startsWith('%PDF-'))
   }
+  const archived = await (await post({ action: 'open', id })).text()
+  assert.match(archived, /DD-PI-1/)
+  assert.match(archived, /PI_ARCHIVED/)
+  assert.equal(archived.match(/SHA-256/g)?.length, 5)
   const link = (await (await post({ action: 'share', id })).text()).match(/\/q\/open#([a-f0-9]{64})/)[1]
   const page = origin + '/q/open'
   assert.equal(customer.GET(new Request(page)).status, 200)

@@ -2,17 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
+import { approvedBank, render } from '../lib/trade-pdf'
 import { assemble, owner } from '../lib/order-source'
-import {
-  archive,
-  issue,
-  save,
-  confirmQuote,
-  loadQuote,
-  redeem,
-  share,
-  type Query,
-} from '../lib/trade-flow'
+import { archive, issue, save, confirmQuote, loadQuote, redeem, share, type Query } from '../lib/trade-flow'
 import { GET, HEAD } from '../app/q/[token]/route'
 
 const no = 'DEDA-20261227-TEST'
@@ -42,9 +34,7 @@ const order = assemble(no, source, products)
 test('source binding, line counts, test flag, conflict and missing prices', () => {
   assert.equal(order.total, 330)
   assert.throws(() => assemble(no, source.slice(1), products))
-  assert.throws(() =>
-    assemble(no, [source[0], { ...source[1], email: 'other@example.invalid' }], products),
-  )
+  assert.throws(() => assemble(no, [source[0], { ...source[1], email: 'other@example.invalid' }], products))
   assert.throws(() =>
     assemble(
       no,
@@ -78,6 +68,8 @@ test('source binding, line counts, test flag, conflict and missing prices', () =
   )
 })
 test('isolated five-table flow, no external services', async () => {
+  const prior = process.env.TRADE_PI_BANK_JSON
+  delete process.env.TRADE_PI_BANK_JSON
   const db = new PGlite()
   const run: Query = async (s, p = []) => (await db.query<Record<string, string>>(s, p)).rows
   try {
@@ -97,6 +89,42 @@ test('isolated five-table flow, no external services', async () => {
     await assert.rejects(issue(run, id, 'CI'))
     await assert.rejects(issue(run, id, 'PI', '', async () => ({ ...order, total: null })))
     await issue(run, id, 'Q')
+    assert.equal(approvedBank(), null)
+    await assert.rejects(issue(run, id, 'PI', '', async () => order))
+    assert.equal((await run('select count(*)::text n from deda_docs.documents'))[0].n, '1')
+    process.env.TRADE_PI_BANK_JSON = '{"approved":true,"currency":"CNY"}'
+    assert.equal(approvedBank(), null)
+    await assert.rejects(issue(run, id, 'PI', '', async () => order))
+    // Isolated fixture only. No connection to any payment service.
+    process.env.TRADE_PI_BANK_JSON = JSON.stringify({
+      approved: true,
+      currency: 'CNY',
+      beneficiary: 'Jinan DEDA Auto Parts Co., Ltd.',
+      bank: 'OFFLINE FIXTURE',
+      account: 'NONPAYABLE',
+      swift: 'ZZZZZZ00',
+    })
+    await assert.rejects(issue(run, id, 'PI', '', async () => ({ ...order, total: 1 })))
+    const q = await loadQuote(run, id)
+    const many = {
+      ...order,
+      source: Array(50).fill(order.source[0]),
+      total: 5500,
+      snapshot: {
+        ...order.snapshot,
+        items: Array.from({ length: 50 }, (_, i) => ({
+          ...order.snapshot.items[0],
+          name: 'TEST ONLY 测试用长品名 ' + 'Heavy duty '.repeat(6) + String(i + 1),
+        })),
+      },
+    }
+    const preview = render(many, 'PI', 'DRAFT', q.today, '', '', { ...q, preview: true })
+    assert.ok((preview.toString().match(/\/Type \/Page /g) || []).length > 1)
+    assert.throws(() =>
+      render({ ...many, total: 1 }, 'PI', 'DRAFT', q.today, '', '', { ...q, preview: true }),
+    )
+    if (process.env.TRADE_FIXTURES_DIR) writeFileSync(process.env.TRADE_FIXTURES_DIR + '/pages.pdf', preview)
+
     assert.equal(await issue(run, id, 'PI', '', async () => order), 'DD-PI-1')
     assert.equal(await issue(run, id, 'PI', '', async () => order), 'DD-PI-1')
     await issue(run, id, 'CT')
@@ -107,7 +135,7 @@ test('isolated five-table flow, no external services', async () => {
     for (const k of ['PI', 'Q', 'CT', 'CI', 'PL'] as const) {
       const doc = await archive(run, id, k)
       assert.match(doc.bytes.toString(), /^%PDF-1.4/)
-      assert.equal(doc.name, 'DD-' + k + '-' + no + '.pdf')
+      assert.equal(doc.name, k === 'PI' ? 'DD-PI-1.pdf' : 'DD-' + k + '-' + no + '.pdf')
       if (process.env.TRADE_FIXTURES_DIR)
         writeFileSync(process.env.TRADE_FIXTURES_DIR + '/' + doc.name, doc.bytes)
     }
@@ -120,8 +148,23 @@ test('isolated five-table flow, no external services', async () => {
     assert.deepEqual(Object.keys(quote.items[0]).sort(), ['qty', 'sku', 'unit_minor'])
     await assert.rejects(redeem(run, token, order.ref))
     await db.exec('reset role')
-    assert.equal((await run('select event from deda_docs.events')).length, 9)
+    assert.deepEqual(
+      (await run('select event from deda_docs.events order by seq')).map((x) => x.event),
+      [
+        'QUOTED',
+        'CONFIRMED',
+        'Q_ARCHIVED',
+        'PI_ARCHIVED',
+        'CT_ARCHIVED',
+        'CI_ARCHIVED',
+        'PL_ARCHIVED',
+        'LINK_CREATED',
+        'REDEEMED',
+      ],
+    )
   } finally {
+    if (prior === undefined) delete process.env.TRADE_PI_BANK_JSON
+    else process.env.TRADE_PI_BANK_JSON = prior
     await db.close()
   }
 })
