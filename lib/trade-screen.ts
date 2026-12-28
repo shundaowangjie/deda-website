@@ -121,7 +121,8 @@ export async function screen(req: Request, data: FormData) {
         base +
         '/q/open#' +
         token +
-        '</code>'
+        '</code><p><a rel="noreferrer" href="' + base + '/q/open#' + token +
+        '">打开客户报价页（提交正确邮箱后消耗链接）</a></p>'
     } else check(a === 'open')
   }
   const { q, docs, events } = await transaction('writer', async (run) => ({
@@ -202,6 +203,7 @@ export async function screen(req: Request, data: FormData) {
       '</strong><p>运费另议，先款后货。报价自草稿创建起有效 7 天，截止 ' +
       e(q.expires) +
       ' UTC。不会自动外发。</p>' +
+      (!pi ? '<p>合同（CT）、商业发票（CI）、装箱单（PL）已锁定。正式 PI 签发并归档后才可生成。PI 草稿不解锁后续单证。</p>' : '') +
       controls +
       notice +
       '<h3>归档核对</h3>' +

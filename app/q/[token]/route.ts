@@ -23,17 +23,36 @@ export function GET(req: Request) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DEDA · Open quotation</title><main><h1>DEDA · Quotation</h1>
 <p>Enter the email used for your inquiry. Open once only. Save a copy before closing.</p>
+<section id="recover" hidden><p role="status">The link is incomplete. Paste the original quotation link below.</p>
+<label>Complete quotation link <input id="complete" type="password" autocomplete="off" spellcheck="false"></label></section>
 <form method="post" action="/q/open" autocomplete="off">
 <label>Inquiry email <input type="email" name="email" maxlength="320" required></label>
 <input type="hidden" name="token"><button disabled>View quotation once</button></form>
 <noscript>Enable JavaScript to open this link.</noscript>
 <script nonce="${nonce}">
-const key = location.hash.slice(1);
-history.replaceState(null, '', '/q/open');
-if (/^[a-f0-9]{64}$/.test(key)) {
-  document.forms[0].elements.namedItem('token').value = key;
-  document.querySelector('button').disabled = false;
-} else document.forms[0].textContent = 'Open the complete link provided to you.';
+const recovery = document.getElementById('recover');
+const complete = document.getElementById('complete');
+const form = document.forms[0];
+const field = form.elements.namedItem('token');
+const submit = form.querySelector('button');
+function applyKey(value) {
+  field.value = /^[a-f0-9]{64}$/.test(value) ? value : '';
+  submit.disabled = !field.value;
+  recovery.hidden = !!field.value;
+  if (field.value) complete.value = '';
+}
+function loadFragment() {
+  const fragment = location.hash.slice(1);
+  try { applyKey(decodeURIComponent(fragment).trim()); } catch { applyKey(''); }
+  if (fragment) history.replaceState(null, '', '/q/open');
+}
+window.addEventListener('hashchange', loadFragment);
+complete.addEventListener('input', () => {
+  const prefix = location.origin + '/q/open#';
+  const raw = complete.value.trim();
+  applyKey(raw.startsWith(prefix) ? raw.slice(prefix.length) : '');
+});
+loadFragment();
 </script></main></html>`,
     {
       headers: {

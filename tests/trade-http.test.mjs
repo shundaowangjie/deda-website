@@ -136,6 +136,7 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   assert.equal((await post({ action: 'previewPI', id }, { cookie: proofOnly })).status, 403)
   const locked = await (await post({ action: 'open', id })).text()
   assert.match(locked, /正式 PI 已锁定/)
+  assert.match(locked, /合同（CT）、商业发票（CI）、装箱单（PL）已锁定/)
   assert.doesNotMatch(locked, /签发正式 PI/)
   assert.equal((await post({ action: 'issue', id, kind: 'PI' })).status, 409)
   const preview = await post({ action: 'previewPI', id })
@@ -169,6 +170,10 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
   const link = (await (await post({ action: 'share', id })).text()).match(/\/q\/open#([a-f0-9]{64})/)[1]
   const page = origin + '/q/open'
   assert.equal(customer.GET(new Request(page)).status, 200)
+  const landing = await customer.GET(new Request(page)).text()
+  assert.match(landing, /id="complete"/)
+  assert.match(landing, /hashchange/)
+  assert.doesNotMatch(landing, /forms\[0\]\.textContent/)
   const view = (mail, extra = {}) =>
     customer.POST(
       new Request(page, {

@@ -69,12 +69,9 @@ export async function POST(req: Request) {
       try { return await screen(req,form) }
       catch (err) {
         if (target === 'https://deda-docs-staging.zuolw2010.workers.dev' && passwordSession(req)) {
-          const message = err instanceof Error ? err.message : ''
-          const code = (err as {code?:unknown})?.code
-          const label = typeof code==='string' && /^[0-9A-Z]{5}$/.test(code) ? code :
-            /^(customer|lines|fields|product|summary|missing|blocked)$/.test(message) ? message :
-            err instanceof TypeError ? 'type' : 'other'
-          return new Response('操作未完成。预发诊断 '+label,{status:409,headers:htmlHeaders})
+          if (action === 'draft' && (err as {code?:unknown})?.code === 'P0001' &&
+              err instanceof Error && err.message === 'locked')
+            return new Response('此询价已确认锁定。请从询价与历史报价中打开已保存的版本。',{status:409,headers:htmlHeaders})
         }
         return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
     }
