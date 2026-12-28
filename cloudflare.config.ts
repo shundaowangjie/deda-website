@@ -52,6 +52,7 @@ export default defineConfig(({ isPreview }) => ({
       ASSETS: bindings.assets(),
       VINEXT_KV_CACHE: bindings.kv({ id: kvId }),
       ...tradeBindings(isPreview),
+      ...(isPreview ? {} : { TRADE_FLOW_ENABLED: bindings.text("1") }),
       ...(isPreview ? previewEnv : {}),
     },
   }),
