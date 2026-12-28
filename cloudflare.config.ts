@@ -24,6 +24,20 @@ const previewEnv = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""),
 };
 
+// Only a separately approved production build may bind the three production IDs.
+function tradeBindings(isPreview: boolean) {
+  if (isPreview || localOnly) return {}
+  const ids = ['WRITER','BILL','READER'].map(role => process.env['TRADE_PROD_' + role + '_HD_ID']?.trim() || '')
+  if (new Set(ids).size !== 3 || ids.some(id => !/^[0-9a-f]{32}$/.test(id))) {
+    throw new Error('Production requires three distinct approved Hyperdrive IDs')
+  }
+  return {
+    TRADE_WRITER_HD: bindings.hyperdrive({ id: ids[0] }),
+    TRADE_BILL_HD: bindings.hyperdrive({ id: ids[1] }),
+    TRADE_READER_HD: bindings.hyperdrive({ id: ids[2] }),
+  }
+}
+
 export default defineConfig(({ isPreview }) => ({
   worker: defineWorker({
     name: "deda-website-pilot",
@@ -37,6 +51,7 @@ export default defineConfig(({ isPreview }) => ({
     env: {
       ASSETS: bindings.assets(),
       VINEXT_KV_CACHE: bindings.kv({ id: kvId }),
+      ...tradeBindings(isPreview),
       ...(isPreview ? previewEnv : {}),
     },
   }),

@@ -9,7 +9,10 @@ const sign = (key: string, origin: string, payload: string) =>
   createHmac('sha256', key).update('trade-docs:v1\n' + origin + '\n' + payload).digest('hex')
 
 export function canView(req: Request) {
-  if (manager(req)) return true
+  return manager(req) || passwordSession(req)
+}
+
+export function passwordSession(req: Request) {
   const key = process.env.ADMIN_PASSWORD
   if (!key) return false
   const pairs = (req.headers.get('cookie') || '').split(';').map(s => s.trim())

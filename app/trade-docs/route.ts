@@ -1,5 +1,7 @@
+import { enabled } from '@/lib/trade-access'
+import { screen } from '@/lib/trade-screen'
 import { draft, failure } from '@/lib/trade-docs'
-import { canView, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
+import { passwordSession, canView, htmlHeaders, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
 
 export const dynamic = 'force-dynamic'
 const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -18,6 +20,7 @@ th,td{border-bottom:1px solid #dae1eb;text-align:left;padding:10px}strong{color:
 @media print{form,nav{display:none}}</style></head><body><main>
 <form method="post" action="/trade-docs" style="float:right">${input}<button name="action" value="logout">退出登录</button></form>
 <b>DEDA Auto Parts · 单证管理</b><h1>询价转报价</h1>
+${enabled()?'<form method="post" action="/trade-docs">'+input+'<button name="action" value="list">选择独立站询价 / 已保存报价</button></form><hr><h2>手工预览</h2>':''}
 <strong>内部草稿 · 尚未同步 CRM，不可签发或对外发送</strong>
 <form method="post" action="/trade-docs" autocomplete="off">${input}<section>
 <label>导入询价 JSON（customer、items，每项填写 oe 或 sku 及 qty）<textarea name="inquiry" maxlength="32768" required></textarea></label>
@@ -43,8 +46,9 @@ export async function POST(req: Request) {
   // Trust only this exact pair, never arbitrary forwarded hosts or preview subdomains.
   const source = req.headers.get('origin')
   const target = new URL(req.url).origin
-  const viaProductionWorker = source === 'https://products.dedaautoparts.com' &&
-    target === 'https://deda-website-pilot.zuolw2010.workers.dev'
+  const publicOrigin = enabled() ? process.env.TRADE_PUBLIC_ORIGIN : 'https://products.dedaautoparts.com'
+  const workerOrigin = enabled() ? process.env.TRADE_WORKER_ORIGIN : 'https://deda-website-pilot.zuolw2010.workers.dev'
+  const viaProductionWorker = !!source && source === publicOrigin && target === workerOrigin
   const site = req.headers.get('sec-fetch-site')
   if (site && site !== 'same-origin' && site !== 'none') return failure(403, 'forbidden')
   const needsProof = source !== target && !viaProductionWorker
@@ -60,6 +64,16 @@ export async function POST(req: Request) {
     if (action === 'login') return login(req, form.get('password'))
     if (!canView(req)) return failure(403, 'forbidden')
     if (action === 'logout') return logout()
+    if (action && enabled()) {
+      try { return await screen(req,form) }
+      catch (err) {
+        if (passwordSession(req)) {
+          if (action === 'draft' && (err as {code?:unknown})?.code === 'P0001' &&
+              err instanceof Error && err.message === 'locked')
+            return new Response('此询价已确认锁定。请从询价与历史报价中打开已保存的版本。',{status:409,headers:htmlHeaders})
+        }
+        return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
+    }
     const raw = form.get('inquiry')
     if (typeof raw !== 'string') return failure(400, 'invalid')
     return view(req, await draft(raw))

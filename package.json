@@ -14,9 +14,12 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
+    "@types/pg": "8.23.1",
     "@vinext/cloudflare": "^1.5.1",
     "next": "^16.4.5",
     "next-intl": "^4.14.6",
+    "pg": "8.23.1",
+    "postgres": "4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-webpack": "^19.3.1",
@@ -25,6 +28,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
