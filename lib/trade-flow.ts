@@ -1,8 +1,8 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { type Order, check, hash, orderPattern } from './order-source'
-import { render, titles, type Kind } from './trade-pdf'
-export type Query = (sql: string, params?: string[]) => Promise<Record<string, string>[]>
+import { approvedBank, render, titles, type Kind } from './trade-pdf'
+export type Query = (sql: string, params?: unknown[]) => Promise<Record<string, string>[]>
 export async function save(run: Query, o: Order) {
   check(orderPattern.test(o.no))
   await run('select pg_advisory_xact_lock(hashtextextended($1,0))', [o.no])
@@ -18,6 +18,8 @@ export async function loadQuote(run: Query, id: string) {
   const [row] = await run(
     `select q.inquiry_id,q.customer_ref,q.source_rows::text src,q.snapshot::text snap,
     q.total_minor::text amount,to_char(q.created_at at time zone 'UTC','YYYY-MM-DD') as day,
+    to_char((q.created_at+interval '7 days') at time zone 'UTC','YYYY-MM-DD HH24:MI:SS') as expires,
+    to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD') as today,
     (q.created_at+interval '7 days'>clock_timestamp())::text valid,
     (c.quote_id is not null)::text approved,q.revision::text revision
     from deda_docs.quotes q left join deda_docs.confirmations c on q.id=c.quote_id where q.id=$1::uuid`,
@@ -36,6 +38,8 @@ export async function loadQuote(run: Query, id: string) {
     approved: row.approved === 'true',
     valid: row.valid === 'true',
     day: row.day,
+    expires: row.expires,
+    today: row.today,
     revision: row.revision,
   }
 }
@@ -48,10 +52,7 @@ export async function confirmQuote(run: Query, id: string, read: (no: string) =>
       q.order.total &&
       isDeepStrictEqual(q.order, await read(q.order.no)),
   )
-  await run('insert into deda_docs.confirmations(quote_id,inquiry_id) values($1::uuid,$2)', [
-    id,
-    q.order.no,
-  ])
+  await run('insert into deda_docs.confirmations(quote_id,inquiry_id) values($1::uuid,$2)', [id, q.order.no])
 }
 export async function issue(
   run: Query,
@@ -68,7 +69,8 @@ export async function issue(
   const exists = docs.find((d) => d.kind === k)
   if (exists) return exists.doc_no
   check(k === 'Q' || k === 'PI' || docs.some((d) => d.kind === 'PI'))
-  if (k === 'PI') check(q.valid && read && isDeepStrictEqual(q.order, await read(q.order.no)))
+  if (k === 'PI')
+    check(approvedBank() && q.valid && read && isDeepStrictEqual(q.order, await read(q.order.no)))
   if (k === 'PL') check(/^.{1,500}$/.test(packing) && !/待核|TBD/i.test(packing))
   const no =
     k === 'PI'
@@ -78,9 +80,10 @@ export async function issue(
     q.order,
     k,
     no,
-    k === 'Q' ? q.day : new Date().toISOString().slice(0, 10),
+    k === 'Q' ? q.day : q.today,
     packing,
-    k === 'Q' ? '' : docs.find((d) => d.kind === 'PI')?.doc_no,
+    k === 'Q' ? '' : docs.find((d) => d.kind === 'PI')?.doc_no || '',
+    q,
   )
   await run(
     "insert into deda_docs.documents(quote_id,kind,doc_no,pdf) values($1::uuid,$2,$3,decode($4,'hex'))",
@@ -90,14 +93,15 @@ export async function issue(
 }
 export async function archive(run: Query, id: string, k: Kind) {
   const [doc] = await run(
-    `select q.inquiry_id,encode(d.pdf,'hex') bytes,encode(d.digest,'hex') checksum from deda_docs.documents d
+    `select q.inquiry_id,d.doc_no,encode(d.pdf,'hex') bytes,encode(d.digest,'hex') checksum from deda_docs.documents d
     join deda_docs.quotes q on q.id=d.quote_id where d.quote_id=$1::uuid and d.kind=$2`,
     [id, k],
   )
   check(doc && orderPattern.test(doc.inquiry_id) && Object.hasOwn(titles, k))
   const bytes = Buffer.from(doc.bytes, 'hex')
   check(createHash('sha256').update(bytes).digest('hex') === doc.checksum)
-  return { bytes, name: 'DD-' + k + '-' + doc.inquiry_id + '.pdf' }
+  check(k === 'PI' ? /^DD-PI-[1-9]\d*$/.test(doc.doc_no) : doc.doc_no === 'DD-' + k + '-' + doc.inquiry_id)
+  return { bytes, name: doc.doc_no + '.pdf' }
 }
 export async function share(run: Query, id: string) {
   const q = await loadQuote(run, id)
@@ -116,7 +120,8 @@ export async function redeem(run: Query, token: string, ref: string) {
     "select currency,total_minor::text total,lines::text items from deda_docs.redeem(decode($1,'hex'),$2)",
     [hash(token), ref],
   )
-  check(row && row.currency === 'CNY')
+  check(row, 'invalid_link')
+  check(row.currency === 'CNY')
   return {
     total: Number(row.total),
     items: JSON.parse(row.items) as { sku: string; qty: number; unit_minor: number }[],

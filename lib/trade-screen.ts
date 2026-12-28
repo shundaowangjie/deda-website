@@ -1,7 +1,7 @@
 import { enabled, transaction } from './trade-access'
 import { readOrder, recent, check } from './order-source'
 import { archive, confirmQuote, issue, loadQuote, save, share } from './trade-flow'
-import { money, titles, type Kind } from './trade-pdf'
+import { approvedBank, render, money, titles, type Kind } from './trade-pdf'
 import { privateHeaders } from './trade-docs'
 import { formContext, proofCookie, passwordSession } from './trade-session'
 
@@ -73,7 +73,20 @@ export async function screen(req: Request, data: FormData) {
       check(data.get('agree') === 'yes')
       check(passwordSession(req))
       await transaction('bill', (run) => confirmQuote(run, id, readOrder))
+    } else if (a === 'previewPI') {
+      check(passwordSession(req))
+      const q = await transaction('writer', (run) => loadQuote(run, id))
+      check(q.valid && q.approved && q.order.snapshot.verified)
+      const bytes = render(q.order, 'PI', 'DRAFT', q.today, '', '', { ...q, preview: true })
+      return new Response(new Uint8Array(bytes), {
+        headers: {
+          ...privateHeaders,
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="DRAFT-PI-' + q.order.no + '.pdf"',
+        },
+      })
     } else if (a === 'issue') {
+      if (k === 'PI') check(passwordSession(req))
       check(Object.hasOwn(titles, k))
       await transaction('writer', (run) =>
         issue(
@@ -99,22 +112,26 @@ export async function screen(req: Request, data: FormData) {
       })
     } else if (a === 'share') {
       check(passwordSession(req))
-      const host = new URL(req.url).hostname
-      const base = /^[a-f0-9]{8}-deda-website-pilot\.zuolw2010\.workers\.dev$/.test(host)
-        ? 'https://' + host
-        : 'https://products.dedaautoparts.com'
+      const base = process.env.TRADE_PUBLIC_ORIGIN
+      check(base && new URL(base).protocol === 'https:' && new URL(base).origin === base)
+      check(new URL(req.url).origin === base || (req.headers.get('origin') === base &&
+        new URL(req.url).origin === process.env.TRADE_WORKER_ORIGIN))
       const token = await transaction('writer', (run) => share(run, id))
       notice =
         '<p>仅显示一次，未外发。持链接且知道原询价邮箱即可查看报价一次，不能证明本人身份。自报价创建起最多 7 天有效。</p><code>' +
         base +
         '/q/open#' +
         token +
-        '</code>'
+        '</code><p><a rel="noreferrer" href="' + base + '/q/open#' + token +
+        '">打开客户报价页（提交正确邮箱后消耗链接）</a></p>'
     } else check(a === 'open')
   }
   const { q, docs, events } = await transaction('writer', async (run) => ({
     q: await loadQuote(run, key),
-    docs: await run('select kind,doc_no from deda_docs.documents where quote_id=$1::uuid', [key]),
+    docs: await run(
+      `select kind,doc_no,archived_at::text as at,encode(digest,'hex') as checksum from deda_docs.documents where quote_id=$1::uuid order by archived_at`,
+      [key],
+    ),
     events: await run(
       'select event,actor,at_time::text at from deda_docs.events where quote_id=$1::uuid order by seq',
       [key],
@@ -132,10 +149,15 @@ export async function screen(req: Request, data: FormData) {
       '<label><input type="checkbox" required name="agree" value="yes">已核对原单、客户、单价及数量</label>',
     )
   if (q.approved) {
+    if (!pi && q.valid && passwordSession(req)) {
+      controls += post('previewPI', '下载 PI 草稿（不占号、不归档）', key)
+      if (!approvedBank())
+        controls += '<p><strong>正式 PI 已锁定：收款银行资料缺失或未通过校验。草稿不得用于付款。</strong></p>'
+    }
     for (const kind of ['Q', 'PI', 'CT', 'CI', 'PL']) {
       const file = docs.find((d) => d.kind === kind)
       if (file) controls += post('download', '下载 ' + file.doc_no, key, kind)
-      else if (kind === 'Q' || (kind === 'PI' ? q.valid : pi))
+      else if (kind === 'Q' || (kind === 'PI' ? q.valid && passwordSession(req) && approvedBank() : pi))
         controls += post(
           'issue',
           kind === 'PI' ? '签发正式 PI' : '生成 ' + kind,
@@ -179,9 +201,18 @@ export async function screen(req: Request, data: FormData) {
         .join('') +
       '</table><strong>' +
       (o.total ? '未税合计 CNY ' + money(o.total) : '无价或待核实，禁止确认和签发') +
-      '</strong><p>运费另议，先款后货。报价自草稿创建起有效 7 天。不会自动外发。</p>' +
+      '</strong><p>运费另议，先款后货。报价自草稿创建起有效 7 天，截止 ' +
+      e(q.expires) +
+      ' UTC。不会自动外发。</p>' +
+      (!pi ? '<p>合同（CT）、商业发票（CI）、装箱单（PL）已锁定。正式 PI 签发并归档后才可生成。PI 草稿不解锁后续单证。</p>' : '') +
       controls +
       notice +
+      '<h3>归档核对</h3>' +
+      docs
+        .map(
+          (d) => '<p>' + e(d.doc_no) + ' · ' + e(d.at) + '<br>SHA-256 <code>' + e(d.checksum) + '</code></p>',
+        )
+        .join('') +
       '<h3>审计记录</h3>' +
       events.map((x) => '<p>' + e(x.at) + ' · ' + e(x.event) + ' · ' + e(x.actor) + '</p>').join(''),
   )

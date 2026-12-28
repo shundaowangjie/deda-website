@@ -37,7 +37,10 @@ test('deny spoofed roles, customer links and client-confirmed issuance', async (
   assert.equal((await price(req)).status,403)
   assert.equal((await status(req)).status,403)
   assert.equal((await customer(req)).status,403)
-  assert.equal((await customer(req)).body,null)
+  const denied = await customer(req)
+  assert.match(await denied.text(), /Quotation unavailable/)
+  assert.match(denied.headers.get('cache-control') || '', /no-store/)
+  assert.doesNotMatch(await customer(req).text(), /TEST-1|price_ex_tax|DD-PI|3\.30/)
 })
 test('no arbitrary nested fields or unknown VIN operations', () => {
   const fixture = { bom:{result:{boms:[{itemId:'XX',itemName:{nested:1},unknown:42}]}} }

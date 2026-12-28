@@ -1,7 +1,7 @@
 import { enabled } from '@/lib/trade-access'
 import { screen } from '@/lib/trade-screen'
 import { draft, failure } from '@/lib/trade-docs'
-import { canView, htmlHeaders, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
+import { passwordSession, canView, htmlHeaders, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
 
 export const dynamic = 'force-dynamic'
 const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -46,8 +46,9 @@ export async function POST(req: Request) {
   // Trust only this exact pair, never arbitrary forwarded hosts or preview subdomains.
   const source = req.headers.get('origin')
   const target = new URL(req.url).origin
-  const viaProductionWorker = source === 'https://products.dedaautoparts.com' &&
-    target === 'https://deda-website-pilot.zuolw2010.workers.dev'
+  const publicOrigin = enabled() ? process.env.TRADE_PUBLIC_ORIGIN : 'https://products.dedaautoparts.com'
+  const workerOrigin = enabled() ? process.env.TRADE_WORKER_ORIGIN : 'https://deda-website-pilot.zuolw2010.workers.dev'
+  const viaProductionWorker = !!source && source === publicOrigin && target === workerOrigin
   const site = req.headers.get('sec-fetch-site')
   if (site && site !== 'same-origin' && site !== 'none') return failure(403, 'forbidden')
   const needsProof = source !== target && !viaProductionWorker
@@ -65,7 +66,13 @@ export async function POST(req: Request) {
     if (action === 'logout') return logout()
     if (action && enabled()) {
       try { return await screen(req,form) }
-      catch { return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
+      catch (err) {
+        if (passwordSession(req)) {
+          if (action === 'draft' && (err as {code?:unknown})?.code === 'P0001' &&
+              err instanceof Error && err.message === 'locked')
+            return new Response('此询价已确认锁定。请从询价与历史报价中打开已保存的版本。',{status:409,headers:htmlHeaders})
+        }
+        return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
     }
     const raw = form.get('inquiry')
     if (typeof raw !== 'string') return failure(400, 'invalid')

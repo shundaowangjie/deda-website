@@ -47,9 +47,17 @@ export function project(rows: Product[], query: string) {
     price_ex_tax: amount / 100, currency: 'CNY', source: '库内未税价', published: true }
 }
 
+// Retain the existing manual preview when the new workflow is switched off.
 export async function lookup(query: string) {
   const id = code(query)
   if (!id) return null
+  if (process.env.TRADE_FLOW_ENABLED === '1') {
+    const { tradeQuery } = await import('./trade-db')
+    const pattern = '^' + [...id].map(c => c === '.' ? '[.]' : c).join('-*') + '$'
+    const rows = await tradeQuery<Product & Record<string,unknown>>(
+      "select sku,oem_number,name_en,price::text as price,status from public.products where status='published' and (oem_number ~* $1 or sku ~* $1) limit 2", [pattern])
+    return project(rows,id)
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !service || !url.startsWith('https://')) throw new Error('unavailable')

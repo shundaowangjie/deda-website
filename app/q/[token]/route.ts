@@ -7,7 +7,15 @@ import { money } from '@/lib/trade-pdf'
 import { escapeHtml } from '@/lib/trade-screen'
 
 export const dynamic = 'force-dynamic'
-const deny = () => new Response(null, { status: 403, headers: privateHeaders })
+function unavailable(status: 403 | 503) {
+  const message = status === 403
+    ? 'Check the email used for your inquiry and reopen the original complete link. Links expire and can only be used once.'
+    : 'The quotation service is temporarily unavailable. Contact the sender before trying again.'
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · Quotation unavailable</title><h1>Quotation unavailable</h1><p>'+message+'</p></html>', {
+    status, headers: {...privateHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; form-action 'none'"},
+  })
+}
+const deny = () => unavailable(403)
 export function HEAD() {
   return deny()
 }
@@ -23,17 +31,36 @@ export function GET(req: Request) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DEDA · Open quotation</title><main><h1>DEDA · Quotation</h1>
 <p>Enter the email used for your inquiry. Open once only. Save a copy before closing.</p>
+<section id="recover" hidden><p role="status">The link is incomplete. Paste the original quotation link below.</p>
+<label>Complete quotation link <input id="complete" type="password" autocomplete="off" spellcheck="false"></label></section>
 <form method="post" action="/q/open" autocomplete="off">
 <label>Inquiry email <input type="email" name="email" maxlength="320" required></label>
 <input type="hidden" name="token"><button disabled>View quotation once</button></form>
 <noscript>Enable JavaScript to open this link.</noscript>
 <script nonce="${nonce}">
-const key = location.hash.slice(1);
-history.replaceState(null, '', '/q/open');
-if (/^[a-f0-9]{64}$/.test(key)) {
-  document.forms[0].elements.namedItem('token').value = key;
-  document.querySelector('button').disabled = false;
-} else document.forms[0].textContent = 'Open the complete link provided to you.';
+const recovery = document.getElementById('recover');
+const complete = document.getElementById('complete');
+const form = document.forms[0];
+const field = form.elements.namedItem('token');
+const submit = form.querySelector('button');
+function applyKey(value) {
+  field.value = /^[a-f0-9]{64}$/.test(value) ? value : '';
+  submit.disabled = !field.value;
+  recovery.hidden = !!field.value;
+  if (field.value) complete.value = '';
+}
+function loadFragment() {
+  const fragment = location.hash.slice(1);
+  try { applyKey(decodeURIComponent(fragment).trim()); } catch { applyKey(''); }
+  if (fragment) history.replaceState(null, '', '/q/open');
+}
+window.addEventListener('hashchange', loadFragment);
+complete.addEventListener('input', () => {
+  const prefix = location.origin + '/q/open#';
+  const raw = complete.value.trim();
+  applyKey(raw.startsWith(prefix) ? raw.slice(prefix.length) : '');
+});
+loadFragment();
 </script></main></html>`,
     {
       headers: {
@@ -60,7 +87,7 @@ export async function POST(req: Request) {
     if (raw.length > 2048) return deny()
     const form = new URLSearchParams(raw)
     const token = form.get('token'),
-      email = form.get('email')
+      email = form.get('email')?.trim()
     if (
       Array.from(form).length !== 2 ||
       !token ||
@@ -71,8 +98,10 @@ export async function POST(req: Request) {
     )
       return deny()
     const ref = owner(email)
-    const q = await transaction('reader', (run) => redeem(run, token, ref))
-    return new Response(
+    // Keep rendering inside the transaction so a rendering error cannot spend a link.
+    return await transaction('reader', async (run) => {
+      const q = await redeem(run, token, ref)
+      return new Response(
       '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · Quotation</title><h1>DEDA · Quotation</h1>' +
         '<table><tr><th>SKU</th><th>Qty</th><th>Unit CNY</th><th>Amount CNY</th></tr>' +
         q.items
@@ -100,7 +129,8 @@ export async function POST(req: Request) {
         },
       },
     )
-  } catch {
-    return deny()
+    })
+  } catch (err) {
+    return err instanceof Error && err.message === 'invalid_link' ? deny() : unavailable(503)
   }
 }
