@@ -120,7 +120,8 @@ export async function redeem(run: Query, token: string, ref: string) {
     "select currency,total_minor::text total,lines::text items from deda_docs.redeem(decode($1,'hex'),$2)",
     [hash(token), ref],
   )
-  check(row && row.currency === 'CNY')
+  check(row, 'invalid_link')
+  check(row.currency === 'CNY')
   return {
     total: Number(row.total),
     items: JSON.parse(row.items) as { sku: string; qty: number; unit_minor: number }[],

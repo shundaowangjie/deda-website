@@ -181,7 +181,11 @@ test('TEST_ONLY login, RFQ selection, approval, archive download and customer vi
         body: new URLSearchParams({ token: link, email: mail, ...extra }),
       }),
     )
-  assert.equal((await view('other@example.invalid')).status, 403)
+  const rejected = await view('other@example.invalid')
+  assert.equal(rejected.status, 403)
+  const errorPage = await rejected.text()
+  assert.match(errorPage, /Quotation unavailable/)
+  assert.doesNotMatch(errorPage, /TEST-B1|@|3\.30|[0-9a-f]{64}/)
   assert.equal((await view(email, { price: '1' })).status, 403)
   assert.equal((await view(email, { token: '0'.repeat(64) })).status, 403)
   const own = await view(email.toUpperCase())

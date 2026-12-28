@@ -7,7 +7,15 @@ import { money } from '@/lib/trade-pdf'
 import { escapeHtml } from '@/lib/trade-screen'
 
 export const dynamic = 'force-dynamic'
-const deny = () => new Response(null, { status: 403, headers: privateHeaders })
+function unavailable(status: 403 | 503) {
+  const message = status === 403
+    ? 'Check the email used for your inquiry and reopen the original complete link. Links expire and can only be used once.'
+    : 'The quotation service is temporarily unavailable. Contact the sender before trying again.'
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · Quotation unavailable</title><h1>Quotation unavailable</h1><p>'+message+'</p></html>', {
+    status, headers: {...privateHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; form-action 'none'"},
+  })
+}
+const deny = () => unavailable(403)
 export function HEAD() {
   return deny()
 }
@@ -79,7 +87,7 @@ export async function POST(req: Request) {
     if (raw.length > 2048) return deny()
     const form = new URLSearchParams(raw)
     const token = form.get('token'),
-      email = form.get('email')
+      email = form.get('email')?.trim()
     if (
       Array.from(form).length !== 2 ||
       !token ||
@@ -90,8 +98,10 @@ export async function POST(req: Request) {
     )
       return deny()
     const ref = owner(email)
-    const q = await transaction('reader', (run) => redeem(run, token, ref))
-    return new Response(
+    // Keep rendering inside the transaction so a rendering error cannot spend a link.
+    return await transaction('reader', async (run) => {
+      const q = await redeem(run, token, ref)
+      return new Response(
       '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEDA · Quotation</title><h1>DEDA · Quotation</h1>' +
         '<table><tr><th>SKU</th><th>Qty</th><th>Unit CNY</th><th>Amount CNY</th></tr>' +
         q.items
@@ -119,7 +129,8 @@ export async function POST(req: Request) {
         },
       },
     )
-  } catch {
-    return deny()
+    })
+  } catch (err) {
+    return err instanceof Error && err.message === 'invalid_link' ? deny() : unavailable(503)
   }
 }

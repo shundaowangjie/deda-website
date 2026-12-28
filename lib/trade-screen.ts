@@ -1,5 +1,5 @@
 import { enabled, transaction } from './trade-access'
-import { readOrder, recent, check } from './order-source'
+import { owner, readOrder, recent, check } from './order-source'
 import { archive, confirmQuote, issue, loadQuote, save, share } from './trade-flow'
 import { approvedBank, render, money, titles, type Kind } from './trade-pdf'
 import { privateHeaders } from './trade-docs'
@@ -139,6 +139,17 @@ export async function screen(req: Request, data: FormData) {
   const o = q.order,
     pi = docs.some((d) => d.kind === 'PI')
   let controls = ''
+  if (new URL(req.url).origin === 'https://deda-docs-staging.zuolw2010.workers.dev' &&
+      passwordSession(req) && o.no === 'DEDA-20261228-T001' && o.snapshot.customer === 'TEST / T001 / CN' &&
+      o.snapshot.items.length === 1 && o.snapshot.items[0].sku === 'TEST-B1') {
+    const rows = await transaction('writer', run => run(
+      "select lower(trim(email)) as mail from public.rfq_inquiries where source='form' and spam_score=0 and message like $1 limit 2",
+      ['[' + o.no + '] %'],
+    ))
+    const mail = rows.length === 1 ? rows[0].mail : ''
+    if (mail && owner(mail) === o.ref && /^[^@\s]+@(?:[a-z0-9.-]+\.(?:invalid|test)|example\.(?:com|net|org))$/i.test(mail))
+      controls += '<p>仅预发 T001 测试邮箱（与本报价匹配）：' + e(mail) + '</p>'
+  }
   if (passwordSession(req) && !q.approved && q.valid && o.snapshot.verified)
     controls = post(
       'confirm',
