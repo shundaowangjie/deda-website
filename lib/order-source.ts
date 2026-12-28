@@ -6,8 +6,8 @@ export const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 export const orderPattern = /^DEDA-\d{8}-[A-Z0-9]{4}$/
 const prefix = /^\[(DEDA-\d{8}-[A-Z0-9]{4})\] /
 export const owner = (email: string) => hash(email.trim().toLowerCase())
-export function check(value: unknown): asserts value {
-  if (!value) throw new Error('blocked')
+export function check(value: unknown, reason = 'blocked'): asserts value {
+  if (!value) throw new Error(reason)
 }
 type Row = {
   id: string | number
@@ -36,9 +36,9 @@ export function assemble(no: string, rows: Row[], products: Product[]) {
   check(orderPattern.test(no) && rows.length && rows.length <= 50)
   const r = rows[0],
     customer = [text(r.company), text(r.name), text(r.country)].filter(Boolean).join(' / ')
-  check(customer && /^(\S+)@(\S+)$/.test(r.email) && new Set(rows.map((x) => x.id)).size === rows.length)
+  check(customer && /^(\S+)@(\S+)$/.test(r.email) && new Set(rows.map((x) => x.id)).size === rows.length,'customer')
   const summary = r.message.split('\n')[0].split(' | ')[0].replace(prefix, '').split('; ')
-  check(summary.length === rows.length && new Set(rows.map((x) => x.product_id)).size === rows.length)
+  check(summary.length === rows.length && new Set(rows.map((x) => x.product_id)).size === rows.length,'lines')
   let sum = 0
   const items = rows.map((x) => {
     check(
@@ -53,10 +53,10 @@ export function assemble(no: string, rows: Row[], products: Product[]) {
         x.product_id != null &&
         Number.isSafeInteger(x.quantity) &&
         x.quantity! > 0 &&
-        x.quantity! <= 1000000,
+        x.quantity! <= 1000000, "fields",
     )
     const matches = products.filter((p) => p.id === x.product_id)
-    check(matches.length === 1)
+    check(matches.length === 1,'product')
     const p = matches[0],
       qty = x.quantity!
     const line = summary.find((s) => s.startsWith(p.slug + ' x'))
@@ -64,7 +64,7 @@ export function assemble(no: string, rows: Row[], products: Product[]) {
       line &&
         new RegExp('^ x' + qty + '(?: @¥[0-9]+(?:[.][0-9]+)?[(]ex-tax[)])?$').test(
           line.slice(p.slug.length),
-        ),
+        ), 'summary',
     )
     const unit_minor = cents(p.price),
       published = p.status === 'published'
@@ -110,9 +110,12 @@ export async function recent() {
 export async function readOrder(no: string) {
   check(orderPattern.test(no))
   const data = await tradeQuery<Row & Record<string, unknown>>(`select id::text as id, created_at::text as created_at, name, email, company, country, quantity, message, product_id::text as product_id, spam_score, source from public.rfq_inquiries where message like $1 order by id limit 51`, ['[' + no + '] %'])
-  check(data.length > 0 && data.length <= 50)
+  check(data.length > 0 && data.length <= 50,"missing")
   const ids = data.map((x) => x.product_id).filter((x) => x != null)
   const products = ids.length ? await tradeQuery<Product & Record<string, unknown>>(`select id::text as id, sku, slug, name_en, oem_number, price::text as price, status from public.products where id::text = any($1::text[]) and status='published'`, [ids]) : []
-  const rows = data.map((x) => ({...x, product_id: x.product_id == null ? null : String(x.product_id)}))
+  // pg returns bigint and numeric as strings. Reject non-integral or unsafe quantities.
+  const rows = data.map((x) => ({...x,
+    quantity: /^[1-9][0-9]*(?:\.0+)?$/.test(String(x.quantity)) ? Number(x.quantity) : null,
+    spam_score: /^0(?:\.0+)?$/.test(String(x.spam_score)) ? 0 : NaN, product_id: x.product_id == null ? null : String(x.product_id)}))
   return assemble(no, rows as Row[], products as Product[])
 }

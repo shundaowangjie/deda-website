@@ -1,7 +1,7 @@
 import { enabled } from '@/lib/trade-access'
 import { screen } from '@/lib/trade-screen'
 import { draft, failure } from '@/lib/trade-docs'
-import { canView, htmlHeaders, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
+import { passwordSession, canView, htmlHeaders, formContext, proofCookie, login, loginPage, logout } from '@/lib/trade-session'
 
 export const dynamic = 'force-dynamic'
 const escape = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -67,7 +67,16 @@ export async function POST(req: Request) {
     if (action === 'logout') return logout()
     if (action && enabled()) {
       try { return await screen(req,form) }
-      catch { return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
+      catch (err) {
+        if (target === 'https://deda-docs-staging.zuolw2010.workers.dev' && passwordSession(req)) {
+          const message = err instanceof Error ? err.message : ''
+          const code = (err as {code?:unknown})?.code
+          const label = typeof code==='string' && /^[0-9A-Z]{5}$/.test(code) ? code :
+            /^(customer|lines|fields|product|summary|missing|blocked)$/.test(message) ? message :
+            err instanceof TypeError ? 'type' : 'other'
+          return new Response('操作未完成。预发诊断 '+label,{status:409,headers:htmlHeaders})
+        }
+        return new Response('操作未完成。请重新打开原单核对数据、权限和已存档状态。',{status:409,headers:htmlHeaders}) }
     }
     const raw = form.get('inquiry')
     if (typeof raw !== 'string') return failure(400, 'invalid')
