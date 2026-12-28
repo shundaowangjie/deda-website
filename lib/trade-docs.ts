@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
+import { tradeQuery } from './trade-db'
 
 export const privateHeaders = {
   'Cache-Control': 'private, no-store',
@@ -50,20 +50,11 @@ export function project(rows: Product[], query: string) {
 export async function lookup(query: string) {
   const id = code(query)
   if (!id) return null
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !service || !url.startsWith('https://')) throw new Error('unavailable')
-  const db = createClient(url, service, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', redirect: 'error' }) },
-  })
-  // Anchored, bounded identifier. Do not accept PostgREST expressions from a request.
   const pattern = '^' + [...id].map(c => c === '.' ? '[.]' : c).join('-*') + '$'
-  const { data, error } = await db.from('products')
-    .select('sku,oem_number,name_en,price,status').eq('status', 'published')
-    .or(`oem_number.imatch."${pattern}",sku.imatch."${pattern}"`).limit(2)
-  if (error || !data) throw new Error('unavailable')
-  return project(data, id)
+  let data
+  try { data = await tradeQuery<Product & Record<string, unknown>>(`select sku,oem_number,name_en,price::text as price,status from public.products where status='published' and (oem_number ~* $1 or sku ~* $1) limit 2`, [pattern]) }
+  catch { throw new Error('unavailable') }
+  return project(data as Product[], id)
 }
 
 export async function draft(raw: string, find = lookup) {

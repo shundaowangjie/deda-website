@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
+import { tradeQuery } from './trade-db'
 import { cents } from './trade-docs'
 
 export const hash = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -103,44 +103,16 @@ export function assemble(no: string, rows: Row[], products: Product[]) {
   }
 }
 export type Order = ReturnType<typeof assemble>
-function client() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-    key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  check(url && key)
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', redirect: 'error' }) },
-  })
-}
 export async function recent() {
-  const { data, error } = await client()
-    .from('rfq_inquiries')
-    .select('message,created_at')
-    .eq('source', 'form')
-    .eq('spam_score', 0)
-    .order('created_at', { ascending: false })
-    .limit(100)
-  check(!error && data)
+  const data = await tradeQuery<{message:string}>(`select message from public.rfq_inquiries where source='form' and spam_score=0 order by created_at desc limit 100`)
   return [...new Set(data.map((x) => prefix.exec(x.message)?.[1]).filter((x): x is string => !!x))]
 }
 export async function readOrder(no: string) {
   check(orderPattern.test(no))
-  const db = client()
-  const { data, error } = await db
-    .from('rfq_inquiries')
-    .select('id,created_at,name,email,company,country,quantity,message,product_id,spam_score,source')
-    .like('message', '[' + no + '] %')
-    .order('id')
-    .limit(51)
-  check(!error && data && data.length > 0 && data.length <= 50)
-  const p = await db
-    .from('products')
-    .select('id,sku,slug,name_en,oem_number,price,status')
-    .in(
-      'id',
-      data.map((x) => x.product_id),
-    )
-    .eq('status', 'published')
-  check(!p.error && p.data)
-  return assemble(no, data, p.data)
+  const data = await tradeQuery<Row & Record<string, unknown>>(`select id::text as id, created_at::text as created_at, name, email, company, country, quantity, message, product_id::text as product_id, spam_score, source from public.rfq_inquiries where message like $1 order by id limit 51`, ['[' + no + '] %'])
+  check(data.length > 0 && data.length <= 50)
+  const ids = data.map((x) => x.product_id).filter((x) => x != null)
+  const products = ids.length ? await tradeQuery<Product & Record<string, unknown>>(`select id::text as id, sku, slug, name_en, oem_number, price::text as price, status from public.products where id::text = any($1::text[]) and status='published'`, [ids]) : []
+  const rows = data.map((x) => ({...x, product_id: x.product_id == null ? null : String(x.product_id)}))
+  return assemble(no, rows as Row[], products as Product[])
 }
