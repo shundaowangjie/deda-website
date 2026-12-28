@@ -30,7 +30,8 @@ async function listCheck(req: Request, form: FormData) {
   if (!proofCookie(req) || form.get('formProof') !== proofCookie(req)) return fail('FORM_PROOF')
   try {
     await recent()
-  } catch {
+  } catch (e) {
+    return fail('RFQ_DB_' + dbFailure(e))
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
     if (!redirectReady()) return fail('RFQ_RUNTIME')
     if (!/^[\x21-\x7e]+$/.test(key)) return fail('RFQ_KEY_FORMAT')
