@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import PaymentMethods from '@/components/PaymentMethods'
+import { WHATSAPP_NUMBER } from '@/lib/whatsapp'
 import { getInquiryList, removeInquiryItem, clearInquiryList, updateInquiryQty, type InquiryItem } from '@/lib/inquiryStore'
 
 interface FormState {
@@ -108,6 +109,7 @@ export default function InquiryPage() {
           )}
           {done.receiptSent && <p className="text-gray-500 text-sm mb-1">{t('receiptSent')}</p>}
           <p className="text-gray-500 text-sm mb-4">{t('successNote')}</p>
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello DEDA, I just submitted inquiry ${done.orderNo ?? ''} on your website. Please quote on WhatsApp.`)}`} target="_blank" rel="noopener noreferrer" className="block w-full bg-green-600 text-white rounded-lg py-2.5 font-medium hover:bg-green-700 transition mb-3">Continue on WhatsApp</a>
           <Link href="/payment" className="block text-blue-600 hover:text-blue-800 text-sm mb-8">{t('paymentGuide')}</Link>
           <div className="flex flex-col gap-3">
             <Link
