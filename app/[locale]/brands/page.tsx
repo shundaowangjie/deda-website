@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import {
-  BRANDS,
+  availableBrands,
   UNIVERSAL_ID,
   brandCount,
   getPartsBrandCount,
-  getPricedVehicleModelCounts,
+  getPublishedVehicleModelCounts,
   universalCount,
 } from '@/lib/brands'
 
@@ -34,7 +34,7 @@ export default async function BrandsIndexPage({
   const st = await getTranslations('shaanxiIntl')
   const at = await getTranslations('atg')
   const tl = await getTranslations('tieliu')
-  const counts = await getPricedVehicleModelCounts()
+  const counts = await getPublishedVehicleModelCounts()
   const daycoCount = await getPartsBrandCount('DAYCO')
   const shaanxiIntlCount = await getPartsBrandCount('陕汽国际')
   const atgCount = await getPartsBrandCount('安庆帝伯格茨')
@@ -54,7 +54,7 @@ export default async function BrandsIndexPage({
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BRANDS.map((brand) => {
+          {availableBrands(counts).map((brand) => {
             const n = brandCount(counts, brand.id)
             const display = locale === 'zh' ? brand.name : brand.nameEn
             return (

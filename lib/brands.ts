@@ -273,8 +273,6 @@ export const VEHICLE_MODEL_MODEL: Record<string, string> = {
   '新j6/领航版': 'j6',
   解放J6领航版3: 'j6',
   长春一汽J6P: 'j6',
-  // 待核：奥威为解放 J6P 动力链名称
-  奥威: 'j6',
   天龙: 'tianlong',
   天龙旗舰版: 'tianlong',
   天龙旗舰后: 'tianlong',
@@ -285,8 +283,6 @@ export const VEHICLE_MODEL_MODEL: Record<string, string> = {
   天龙KL前: 'tianlong-kl',
   天龙KX后: 'tianlong-kx',
   天龙KX前: 'tianlong-kx',
-  // 待核：天锦对应天锦 KR
-  天锦: 'tianjin-kr',
   欧曼GTL: 'gtl',
   红岩金刚: 'kingkan',
   红岩杰狮: 'genlyon',
@@ -294,8 +290,6 @@ export const VEHICLE_MODEL_MODEL: Record<string, string> = {
   德龙X5000后: 'x5000',
   德龙X5000前: 'x5000',
   德龙F3000: 'f3000',
-  // 待核
-  德龙X3000加强: 'x3000',
   德龙M3000牵引后: 'm3000',
 }
 
@@ -328,69 +322,68 @@ export function brandLevelValues(brandId: string): string[] {
 
 export type VehicleModelCounts = Record<string, number>
 
-/** 有价件（price 不为空）的 vehicle_model 分布，300 秒缓存（与 getFacets 同口径） */
-const getPricedVehicleModelCountsCached = unstable_cache(
+// Only reviewed vehicle_model values can generate navigation. The separate
+// universal link counts the remainder without sending arbitrary data in a URL.
+const vehicleKeys = Object.keys(VEHICLE_MODEL_BRAND)
+const getPublishedVehicleModelCountsCached = unstable_cache(
   async (): Promise<VehicleModelCounts> => {
     const supabase = tryGetSupabase()
-    const counts: VehicleModelCounts = {}
-    // 空结果不缓存：取不到数据时抛错，unstable_cache 不缓存异常，下次请求重试，
-    // 避免首页计数被空结果毒化为 0（2026-12-23 通用件 0 款根因）
-    if (!supabase) throw new Error('supabase unavailable for vehicle model counts')
-    const { count, error: countError } = await supabase
-      .from('products')
+    if (!supabase) throw new Error('vehicle catalogue unavailable')
+    const { count, error } = await supabase.from('products')
       .select('id', { count: 'exact', head: true })
-      .in('status', ['published', 'active'])
-      .not('price', 'is', null)
-    if (countError || !count) throw new Error('vehicle model counts query failed or empty')
-    const pages = Math.ceil(count / 1000)
-    const chunks = await Promise.all(
-      Array.from({ length: pages }, (_, i) => i * 1000).map((from) =>
-        supabase
-          .from('products')
-          .select('vehicle_model')
-          .in('status', ['published', 'active'])
-          .not('price', 'is', null)
-          .order('id', { ascending: true })
-          .range(from, from + 999)
-          .then(({ data, error }) => {
-            if (error || !data) throw new Error('vehicle model counts page query failed')
-            return data as { vehicle_model: string | null }[]
-          }),
-      ),
-    )
-    for (const rows of chunks) {
-      for (const r of rows) {
-        // 空值（null/空串）记入 '' 键，归通用入口待归类，与有价总数对账
-        const v = r.vehicle_model?.trim() || ''
-        counts[v] = (counts[v] || 0) + 1
+      .eq('status', 'published').not('slug', 'is', null).neq('slug', '')
+    if (error || count == null) throw new Error('vehicle count unavailable')
+    const counts: VehicleModelCounts = {}
+    let mapped = 0
+    for (let offset = 0; offset < count; offset += 1000) {
+      const { data, error: pageError } = await supabase.from('products')
+        .select('vehicle_model').eq('status', 'published')
+        .not('slug', 'is', null).neq('slug', '')
+        .in('vehicle_model', vehicleKeys)
+        .order('id', { ascending: true }).range(offset, offset + 999)
+      if (pageError || !data) throw new Error('vehicle page unavailable')
+      for (const row of data) {
+        const value = row.vehicle_model
+        if (typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(VEHICLE_MODEL_BRAND, value)) continue
+        counts[value] = (counts[value] ?? 0) + 1
+        mapped++
       }
+      if (data.length < 1000) break
     }
+    counts[UNIVERSAL_VALUE] = Math.max(0, count - mapped)
     return counts
   },
-  ['brand-vehicle-model-counts-v2'],
+  ['published-vehicle-navigation-v3'],
   { revalidate: 300 },
 )
 
+export function availableBrands(counts: VehicleModelCounts): Brand[] {
+  return BRANDS.map(brand => ({
+    ...brand,
+    models: brand.models.filter(model => modelCount(counts, brand.id, model.id) > 0),
+  })).filter(brand => brand.models.length > 0)
+}
+
 /** 计数入口：失败时返回空表让页面照常渲染，但空结果不进缓存，下次请求重试 */
-export async function getPricedVehicleModelCounts(): Promise<VehicleModelCounts> {
+export async function getPublishedVehicleModelCounts(): Promise<VehicleModelCounts> {
   try {
-    return await getPricedVehicleModelCountsCached()
+    return await getPublishedVehicleModelCountsCached()
   } catch {
     return {}
   }
 }
 
-/** 某品牌的映射有价件数 */
+/** 某品牌的映射已发布件数 */
 export function brandCount(counts: VehicleModelCounts, brandId: string): number {
   return brandVehicleValues(brandId).reduce((s, v) => s + (counts[v] || 0), 0)
 }
 
-/** 某车型的映射有价件数 */
+/** 某车型的映射已发布件数 */
 export function modelCount(counts: VehicleModelCounts, brandId: string, modelId: string): number {
   return modelVehicleValues(brandId, modelId).reduce((s, v) => s + (counts[v] || 0), 0)
 }
 
-/** 通用入口数：vehicle_model='通用'＋未映射＋空值（待归类）件，与有价总数对账 */
+/** 通用入口数：vehicle_model='通用'＋未映射＋空值（待归类）件，与已发布总数对账 */
 export function universalCount(counts: VehicleModelCounts): number {
   return Object.entries(counts).reduce(
     (s, [v, n]) => s + (v === UNIVERSAL_VALUE || !(v in VEHICLE_MODEL_BRAND) ? n : 0),
@@ -515,7 +508,7 @@ export async function fetchPartsBrandProducts(
   return { products, total }
 }
 
-/** 品牌／车型／通用页的件清单：仅有价件（vehicle_model 只在有价件上回填），与品牌墙计数同一口径 */
+/** 车型与通用目录均仅展示已发布且有详情路径的产品。 */
 export async function fetchBrandProducts(
   values: string[],
   pageNum: number,
@@ -524,16 +517,15 @@ export async function fetchBrandProducts(
 ): Promise<{ products: BrandListProduct[]; total: number }> {
   const supabase = tryGetSupabase()
   if (!supabase || values.length === 0) return { products: [], total: 0 }
-  // 通用入口含 vehicle_model 空值待归类件，与 universalCount 同口径
-  const quoted = values.map((v) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',')
+  // Only static allowlisted values enter the PostgREST expression.
+  const quoted = vehicleKeys.map(v => JSON.stringify(v)).join(',')
   const vehicleFilter = includeEmptyVehicleModel
-    ? `vehicle_model.in.(${quoted}),vehicle_model.is.null,vehicle_model.eq.""`
+    ? `vehicle_model.not.in.(${quoted}),vehicle_model.is.null`
     : null
   let countQuery = supabase
     .from('products')
     .select('slug', { count: 'exact', head: true })
-    .in('status', ['published', 'active'])
-    .not('price', 'is', null)
+    .eq('status', 'published').not('slug', 'is', null).neq('slug', '')
   countQuery = vehicleFilter
     ? countQuery.or(vehicleFilter)
     : countQuery.in('vehicle_model', values)
@@ -544,8 +536,7 @@ export async function fetchBrandProducts(
     .select(
       'slug, sku, name_en, name_zh, name_ru, price, brand, category, oem_number, truck_model, status',
     )
-    .in('status', ['published', 'active'])
-    .not('price', 'is', null)
+    .eq('status', 'published').not('slug', 'is', null).neq('slug', '')
   listQuery = vehicleFilter
     ? listQuery.or(vehicleFilter)
     : listQuery.in('vehicle_model', values)

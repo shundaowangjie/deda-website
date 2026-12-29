@@ -1,11 +1,11 @@
 import { withEnglishName } from '@/lib/product-name'
 import { tryGetSupabase } from '@/lib/supabase'
 import {
-  BRANDS,
+  availableBrands,
   UNIVERSAL_ID,
   brandCount,
   universalCount,
-  getPricedVehicleModelCounts,
+  getPublishedVehicleModelCounts,
 } from '@/lib/brands'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,7 +47,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const bt = await getTranslations('brands')
 
   const supabase = tryGetSupabase()
-  const counts = await getPricedVehicleModelCounts()
+  const counts = await getPublishedVehicleModelCounts()
   const { data: products, error } = supabase
     ? await supabase
         .from('products')
@@ -90,7 +90,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <h2 className="text-xl font-semibold text-gray-800 mb-2">{bt('title')}</h2>
         <p className="text-sm text-gray-500 mb-6">{bt('subtitle')}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BRANDS.map((b) => {
+          {availableBrands(counts).map((b) => {
             const n = brandCount(counts, b.id)
             const display = locale === 'zh' ? b.name : b.nameEn
             return (
@@ -104,7 +104,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <span className="text-sm font-bold text-blue-700">{bt('items', { count: n })}</span>
                 </div>
                 <div className="mt-1 text-xs text-gray-400">
-                  {n === 0 ? bt('noStock') : bt('models', { count: b.models.length })}
+                  {bt('models', { count: b.models.length })}
                 </div>
               </Link>
             )
