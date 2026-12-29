@@ -323,7 +323,7 @@ export default async function ProductPage({ params }: Props) {
               <dd className="text-sm text-gray-900">
                 {moq != null ? moq : ''}
                 {moq != null && (
-                  <span className="ml-2 text-xs text-gray-400">{t('moqNote')}</span>
+                  <span className="ml-2 text-xs text-gray-400">{' '}{t('moqNote')}</span>
                 )}
               </dd>
             </div>

@@ -1,5 +1,9 @@
 // Public display corrections only. Scope by audited slug and match imported values.
 type Review = {
+  generic?: boolean
+  invalidMeta?: boolean
+  hideVehicle?: string
+  translateName?: string
   title?: [string, string]
   fit?: [string, string]
   vehicle?: [string, string, string]
@@ -9,6 +13,57 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["dd-5001020b85c01b", {"dedaDescription": true}],
+  ["dd-5001025e18", {"dedaDescription": true}],
+  ["dd-5001155c4300", {"dedaDescription": true}],
+  ["dd-5001315e18", {"dedaDescription": true}],
+  ["dd-5001320ca01c00b", {"dedaDescription": true}],
+  ["dd-5001850025a", {"dedaDescription": true}],
+  ["dd-81417226051", {"dedaDescription": true}],
+  ["dd-dz14251430020", {"dedaDescription": true}],
+  ["dd-dz15221440400", {"dedaDescription": true}],
+  ["rl-16042430010", {"carton": "一箱20只", "hideVehicle": "27x13x8cm", "title": ["Ruili Clutch Master Cylinder 16042430010", "Ruili Plastic Clutch Master Cylinder 16042430010"]}],
+  ["rl-16080010030", {"carton": "一箱6只", "hideVehicle": "28x16x10", "title": ["Ruili Clutch Booster 16080010030", "Ruili Clutch Booster Φ70 16080010030"]}],
+  ["wcyc-1000753213", {"translateName": "Poly V Belt", "title": ["多楔带", "Poly V Belt"]}],
+  ["rl-16042520710", {"carton": "一箱20只", "hideVehicle": "20x19x10cm", "title": ["Ruili Clutch Master Cylinder 16042520710", "Ruili Clutch Master Cylinder with Reservoir and Wiring 16042520710"]}],
+  ["wcyc-1000424916", {"translateName": "Primary Fuel Filter Element", "title": ["燃油粗滤芯", "Primary Fuel Filter Element"]}],
+  ["rl-35260040010", {"carton": "一箱10只", "title": ["Ruili Hand Valve 35260040010", "Ruili Small Hand Brake Valve 35260040010"]}],
+  ["rl-35110480440", {"title": ["Ruili Air Dryer 35110480440", "Ruili Air Dryer with Four-Circuit Valve 35110480440"]}],
+  ["rl-35110035440", {"title": ["Ruili Air Dryer 35110035440", "Ruili Air Dryer with Silencer 35110035440"]}],
+  ["radiator-assembly-dz97259532005", {"generic": true}],
+  ["radiator-assembly-dz97259532004", {"generic": true}],
+  ["radiator-assembly-dz95259532212", {"generic": true}],
+  ["radiator-assembly-dz95259532217", {"generic": true}],
+  ["radiator-assembly-dz95259532231", {"generic": true}],
+  ["radiator-assembly-dz96259532033", {"generic": true}],
+  ["radiator-assembly-dz96259532035", {"generic": true}],
+  ["radiator-assembly-dz96259532042", {"generic": true}],
+  ["intercooler-assembly-sz953000833", {"generic": true}],
+  ["radiator-assembly-dz95259532213", {"generic": true}],
+  ["radiator-assembly-dz96259532032", {"generic": true}],
+  ["intercooler-assembly-dz96259531033", {"generic": true}],
+  ["intercooler-assembly-dz96259531030", {"generic": true}],
+  ["intercooler-assembly-dz95259531501", {"generic": true}],
+  ["rl-16080930100", {}],
+  ["rl-16080900070", {"footer": "27", "invalidMeta": true}],
+  ["rl-35110035610p01", {}],
+  ["rl-16081020010", {"title": ["Ruili Clutch Booster 16081020010", "Ruili Clutch Booster Φ102 16081020010"]}],
+  ["rl-16080420170", {"title": ["Ruili Clutch Booster 16080420170", "Ruili Clutch Booster Φ102 16080420170"]}],
+  ["rl-16080800450", {"title": ["Ruili Clutch Booster 16080800450", "Ruili Clutch Booster Φ102, Large Mounting Holes 16080800450"], "invalidMeta": true}],
+  ["rl-35260040530", {"title": ["Ruili Hand Valve 35260040530", "Ruili Hand Brake Valve 35260040530"]}],
+  ["rl-35260041300", {"title": ["Ruili Hand Valve 35260041300", "Ruili Hand Brake Valve 35260041300"]}],
+  ["rl-35260042950", {"title": ["Ruili Hand Valve 35260042950", "Ruili Hand Brake Valve 35260042950"]}],
+  ["rl-35180020010", {"title": ["Ruili Relay Valve 35180020010", "Ruili 5-Port Relay Valve 35180020010"]}],
+  ["rl-35180070150", {"title": ["Ruili Relay Valve 35180070150", "Ruili Relay Valve with Brake Light Switch, 3 Ports and 1 Plug 35180070150"]}],
+  ["zp-3007115-33015", {}],
+  ["rl-35150080010", {"title": ["Ruili Four-circuit Valve 35150080010", "Ruili Four-Circuit Protection Valve 35150080010"]}],
+  ["dd-81417226052", {"dedaDescription": true}],
+  ["dd-dz14251440020", {"dedaDescription": true}],
+  ["dd-dz15221440300", {"dedaDescription": true}],
+  ["rl-35190900400", {"title": ["Ruili Brake Chamber 35190900400", "Ruili T30 Front Brake Chamber 35190900400"]}],
+  ["rl-35190101890", {"title": ["Ruili Brake Chamber 35190101890", "Ruili T24 Front Brake Chamber 35190101890"]}],
+  ["rl-35260050420", {"title": ["Ruili Hand Valve 35260050420", "Ruili Hand Brake Valve with Downward Exhaust Pipe 35260050420"]}],
+
   ["dg-8pk1682hd", {}],
   ["dg-8pk1694hd", {}],
   ["dg-8pk1700hd", {}],
@@ -232,6 +287,9 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
       out.vehicle_model.trim().replace(/\s+/g, ' ') === vehicle[0] && out.truck_model === vehicle[1]) {
     out.vehicle_model = vehicle[2]
   }
+  if (en && slug === 'rl-35110035610p01' && out.packaging === '一箱四只') out.packaging = '4 pcs/carton'
+  if (rule.hideVehicle && out.vehicle_model === rule.hideVehicle) out.vehicle_model = null
+  if (en && slug === 'wcyc-1000424916' && out.packaging === '10 个/盒') out.packaging = '10 pcs/box'
   if (rule.carton && out.engine_model === rule.carton) out.engine_model = null
   if (en && fit && out.truck_model === fit[0]) out.truck_model = fit[1]
   if (en && out.packaging === '1 个/盒') out.packaging = '1 pc/box'
@@ -248,6 +306,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
       out[field] = '瑞立重汽王牌带线手阀 35260043710'
     }
     if (field !== 'description_en') continue
+    if (rule.translateName && title) out[field] = value.replace(', ' + title[0] + ', ', ', ' + rule.translateName + ', ')
     if (rule.dedaDescription) out[field] = value.replace('Cab Shock Absorber by 德达, OE ', 'Cab Shock Absorber by DEDA, OE ')
     if (slug === 'wcyc-1002759970') out[field] = value.replace('自动张紧轮', 'Automatic Belt Tensioner')
     if (rule.direction && title && value.toLowerCase().startsWith(title[0].toLowerCase())) {
@@ -275,6 +334,13 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
   const en = locale === 'en'
   for (const [key, raw] of rows) {
     let value = raw
+    if (rule.invalidMeta && ((key === '产地' && raw === '待核实') || (key === '原厂副厂' && raw === 'False'))) continue
+    if (rule.generic && key === '图片' && raw === '共用通用图 Bill批上站') {
+      result.push(en ? ['Image', 'For illustration only'] : locale === 'ru' ? ['Фото', 'Для иллюстрации'] : ['图片', '通用示意图'])
+      continue
+    }
+    if (slug === 'dd-5001315e18' && key === '产地' && raw === 'n南京正大') value = '南京正大'
+    if (slug === 'rl-35260040010' && key === '主机号' && raw === '3517010-C0100,1315035300005,') value = raw.slice(0, -1)
     if (rule.carton && (
       (key === '原厂副厂' && /^false$/i.test(raw)) ||
       (key === '尺寸' && raw === '原厂') ||
