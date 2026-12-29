@@ -3,6 +3,7 @@ type Review = {
   title?: [string, string]
   fit?: [string, string]
   vehicle?: [string, string, string]
+  dedaDescription?: boolean
   direction?: boolean
   carton?: string
   footer?: string
@@ -158,6 +159,56 @@ const reviewed = new Map<string, Review>([
   ["rl-35260050440", {"title": ["Ruili Hand Valve 35260050440", "Ruili Hand Brake Valve, 3 Push-in Ports 35260050440"]}],
   ["dd-5001500525", {}],
   ["rl-35140130080", {"title": ["Ruili Brake Valve 35140130080", "Ruili 4-Port Brake Valve 35140130080"]}],
+  ["rl-35190301970", {"title": ["Ruili Brake Chamber 35190301970", "Ruili T20 Front Disc Brake Chamber, Left 35190301970"], "direction": true}],
+  ["rl-35190301980", {"title": ["Ruili Brake Chamber 35190301980", "Ruili T20 Front Disc Brake Chamber, Right 35190301980"], "direction": true}],
+  ["rl-35260040550", {"title": ["Ruili Hand Valve 35260040550", "Ruili Trailer Hand Brake Valve 35260040550"]}],
+  ["rl-35260050350", {}],
+  ["dd-h4502b01015a0", {"dedaDescription": true}],
+  ["rl-35260020130", {}],
+  ["rl-35190302380", {"title": ["Ruili Brake Chamber 35190302380", "Ruili T20 Front Brake Chamber, Left 35190302380"], "direction": true}],
+  ["rl-35260090040", {}],
+  ["rl-35180090130", {"title": ["Ruili Relay Valve 35180090130", "Ruili 5-Port Relay Valve 35180090130"]}],
+  ["rl-35190100520", {"title": ["Ruili Brake Chamber 35190100520", "Ruili T24 Front Brake Chamber, Right 35190100520"], "direction": true}],
+  ["rl-35260051740", {}],
+  ["dd-5001175c4320", {"dedaDescription": true}],
+  ["rl-35130170280", {}],
+  ["rl-35140130040", {"title": ["Ruili Brake Valve 35140130040", "Ruili 4-Port Brake Valve 35140130040"]}],
+  ["dd-wg1664430120", {"dedaDescription": true}],
+  ["dd-wg1664440068", {"dedaDescription": true}],
+  ["dd-wg16644402011", {"dedaDescription": true}],
+  ["zp-32311x2a1", {}],
+  ["lufeng-22001031", {}],
+  ["lufeng-22001032", {}],
+  ["rl-35190906200", {"title": ["Ruili Brake Chamber 35190906200", "Ruili T30 Front Brake Chamber 35190906200"]}],
+  ["rl-35140041290", {"title": ["Ruili Brake Valve 35140041290", "Ruili 10-Port Brake Valve 35140041290"]}],
+  ["rl-35140040130", {"title": ["Ruili Brake Valve 35140040130", "Ruili 8-Port Brake Valve 35140040130"]}],
+  ["dd-5001025a1063c00c", {"dedaDescription": true}],
+  ["rl-35190900220", {"footer": "48", "title": ["Ruili Brake Chamber 35190900220", "Ruili T30 Front Brake Chamber 35190900220"]}],
+  ["rl-35190903570", {"title": ["Ruili Brake Chamber 35190903570", "Ruili T30 Front Brake Chamber 35190903570"]}],
+  ["rl-35160900010", {}],
+  ["rl-35191200070", {"title": ["Ruili Brake Chamber 35191200070", "Ruili T27 Front Brake Chamber, Right 35191200070"], "direction": true}],
+  ["rl-35180010080", {"title": ["Ruili Relay Valve 35180010080", "Ruili 5-Port Relay Valve 35180010080"]}],
+  ["rl-35190901050", {"title": ["Ruili Brake Chamber 35190901050", "Ruili T30 Front Brake Chamber 35190901050"]}],
+  ["rl-35260010010", {"footer": "99"}],
+  ["dd-5001315a1063c00", {"dedaDescription": true}],
+  ["dd-az1642430086", {"dedaDescription": true}],
+  ["dd-h4502a01030a0", {"dedaDescription": true}],
+  ["rl-35260010190", {}],
+  ["rl-35260051530", {"title": ["Ruili Hand Valve 35260051530", "Ruili Hand Brake Valve with Wiring 35260051530"]}],
+  ["rl-35270010040", {"title": ["Ruili Relay Valve 35270010040", "Ruili Emergency Relay Valve, 5 Ports and 3 Plugs 35270010040"]}],
+  ["rl-35190900990", {"title": ["Ruili Brake Chamber 35190900990", "Ruili T30 Front Brake Chamber 35190900990"]}],
+  ["rl-35260043710", {"footer": "101"}],
+  ["rl-35140040420", {"title": ["Ruili Brake Valve 35140040420", "Ruili 10-Port Brake Valve 35140040420"]}],
+  ["rl-35140041390", {"title": ["Ruili Brake Valve 35140041390", "Ruili 6-Port Brake Valve 35140041390"]}],
+  ["rl-35180440010", {"title": ["Ruili Relay Valve 35180440010", "Ruili 8-Port Relay Valve 35180440010"]}],
+  ["dd-5001290b242", {"dedaDescription": true}],
+  ["dd-5001510125", {"dedaDescription": true}],
+  ["dd-5004510125", {"dedaDescription": true}],
+  ["rl-35193304990", {"title": ["Ruili Brake Chamber 35193304990", "Ruili T24 Front Brake Chamber 35193304990"]}],
+  ["rl-35150070490", {"title": ["Ruili Four-circuit Valve 35150070490", "Ruili Four-Circuit Protection Valve 35150070490"]}],
+  ["rl-35260370020", {"title": ["Ruili Hand Valve 35260370020", "Ruili Parking Brake Hand Valve 35260370020"]}],
+  ["rl-35180090040", {"title": ["Ruili Relay Valve 35180090040", "Ruili 6-Port Relay Valve 35180090040"]}],
+  ["rl-35150080100", {"title": ["Ruili Four-circuit Valve 35150080100", "Ruili Four-Circuit Protection Valve 35150080100"]}],
 ])
 
 export function reviewedTitle(slug: string, value: string) {
@@ -193,7 +244,11 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
         field === 'description_en' || (field === 'truck_model' && en) ? 'HOWO A7' : '豪沃 A7')
     }
     if (slug === 'deda-inv-610800060397') out[field] = value.replaceAll('自动涨紧轮', '自动张紧轮')
+    if (slug === 'rl-35260043710' && field === 'name_zh' && value === '瑞立重汽王牌带线 35260043710') {
+      out[field] = '瑞立重汽王牌带线手阀 35260043710'
+    }
     if (field !== 'description_en') continue
+    if (rule.dedaDescription) out[field] = value.replace('Cab Shock Absorber by 德达, OE ', 'Cab Shock Absorber by DEDA, OE ')
     if (slug === 'wcyc-1002759970') out[field] = value.replace('自动张紧轮', 'Automatic Belt Tensioner')
     if (rule.direction && title && value.toLowerCase().startsWith(title[0].toLowerCase())) {
       out[field] = title[1] + value.slice(title[0].length)
@@ -228,6 +283,10 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
       (key === '发动机' && raw === rule.carton)
     )) continue
     if (slug === 'deda-inv-610800060397' && key === '原分类' && raw === 'WP7发动机') continue
+    if (slug === 'rl-35193304990' && key === '瑞立老图号' && raw === '无卡箍') {
+      result.push(en ? ['Construction', 'Without clamp'] : locale === 'ru' ? ['Конструкция', 'Без хомута'] : ['结构说明', raw])
+      continue
+    }
     if (rule.footer && key === '参数') {
       value = raw.replace(`第 ${rule.footer} 页，共 280 页`, '').trim()
       if (!value) continue
