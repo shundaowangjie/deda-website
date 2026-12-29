@@ -9,7 +9,7 @@ import {
   brandVehicleValues,
   fetchBrandProducts,
   getBrand,
-  getPricedVehicleModelCounts,
+  getPublishedVehicleModelCounts,
   modelCount,
   universalVehicleValues,
 } from '@/lib/brands'
@@ -52,7 +52,7 @@ export default async function BrandPage({
   const pageNum = Math.max(1, parseInt(sp(resolved, 'page') || '1', 10) || 1)
   const universal = sp(resolved, 'universal') === '1'
 
-  const counts = await getPricedVehicleModelCounts()
+  const counts = await getPublishedVehicleModelCounts()
 
   // 通用入口：vehicle_model='通用'＋待归类（未映射＋空值）件
   if (brandId === UNIVERSAL_ID) {
@@ -114,6 +114,7 @@ export default async function BrandPage({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-10">
           {brand.models.map((m) => {
             const n = modelCount(counts, brandId, m.id)
+            if (n === 0) return null
             const mName = locale === 'zh' ? m.name : m.nameEn
             return (
               <Link
@@ -126,13 +127,7 @@ export default async function BrandPage({
                   <span className="text-sm font-bold text-blue-700">{bt('items', { count: n })}</span>
                 </div>
                 <div className="mt-1 text-xs text-gray-400">
-                  {n === 0 ? (
-                    bt('noStock')
-                  ) : (
-                    <>
-                      {bt('engines')}: {m.engines.length > 0 ? m.engines.join(' · ') : '—'}
-                    </>
-                  )}
+                  {bt('engines')}: {m.engines.length > 0 ? m.engines.join(' · ') : '—'}
                 </div>
               </Link>
             )
