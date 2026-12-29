@@ -1,5 +1,7 @@
 // Public display corrections only. Scope by audited slug and match imported values.
 type Review = {
+  tenPack?: boolean
+  separator?: boolean
   generic?: boolean
   invalidMeta?: boolean
   hideVehicle?: string
@@ -13,6 +15,57 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["rl-35130010060p01", {"title": ["Ruili Air Dryer 35130010060P01", "Ruili Air Dryer Cartridge 35130010060P01"], "direction": true}],
+  ["rl-16080030210", {"invalidMeta": true, "hideVehicle": "16x17x12", "title": ["Ruili Clutch Booster 16080030210", "Ruili Clutch Booster Φ90 16080030210"]}],
+  ["rl-35150150310", {"footer": "40", "title": ["Ruili Four-circuit Valve 35150150310", "Ruili Four-Circuit Protection Valve 35150150310"]}],
+  ["rl-35260140050", {"title": ["Ruili Hand Valve 35260140050", "Ruili Hand Brake Valve 35260140050"]}],
+  ["rl-35260040310", {"title": ["Ruili Hand Valve 35260040310", "Ruili Trailer Hand Brake Valve 35260040310"]}],
+  ["rl-35180190020", {"footer": "104", "title": ["Ruili Relay Valve 35180190020", "Ruili 4-Port Relay Valve 35180190020"]}],
+  ["rl-35180190730", {"title": ["Ruili Relay Valve 35180190730", "Ruili Relay Valve with Push-In Fittings 35180190730"]}],
+  ["rl-35193301060", {"title": ["Ruili Brake Chamber 35193301060", "Ruili T24 Front Brake Chamber 35193301060"]}],
+  ["rl-35260051240", {"title": ["Ruili Hand Valve 35260051240", "Ruili Hand Brake Valve 35260051240"]}],
+  ["rl-35150080390", {"invalidMeta": true, "title": ["Ruili Four-circuit Valve 35150080390", "Ruili Four-Circuit Protection Valve 35150080390"]}],
+  ["rl-35180191390", {}],
+  ["rl-35150080030", {"invalidMeta": true, "footer": "39", "title": ["Ruili Four-circuit Valve 35150080030", "Ruili Four-Circuit Protection Valve with Push-In Fittings 35150080030"]}],
+  ["rl-35150080060", {"title": ["Ruili Four-circuit Valve 35150080060", "Ruili Four-Circuit Protection Valve 35150080060"]}],
+  ["rl-35150150010", {"title": ["Ruili Four-circuit Valve 35150150010", "Ruili Four-Circuit Protection Valve 35150150010"]}],
+  ["rl-35193300050", {"footer": "49", "title": ["Ruili Brake Chamber 35193300050", "Ruili T24 Front Brake Chamber 35193300050"]}],
+  ["rl-35260020090", {"title": ["Ruili Hand Valve 35260020090", "Ruili 2-Port Hand Brake Valve 35260020090"]}],
+  ["rl-35260051580", {"title": ["Ruili Hand Valve 35260051580", "Ruili Hand Brake Valve 35260051580"]}],
+  ["rl-35193301170", {"title": ["Ruili Brake Chamber 35193301170", "Ruili T24 Front Brake Chamber, Left 35193301170"], "direction": true}],
+  ["rl-35193301180", {"title": ["Ruili Brake Chamber 35193301180", "Ruili T24 Front Brake Chamber, Right 35193301180"], "direction": true}],
+  ["rl-35160030010", {}],
+  ["dd-1b24950201011", {"dedaDescription": true}],
+  ["rl-35150060010", {"invalidMeta": true, "title": ["Ruili Four-circuit Valve 35150060010", "Ruili Four-Circuit Protection Valve 35150060010"]}],
+  ["rl-35260030010", {"title": ["Ruili Hand Valve 35260030010", "Ruili Hand Brake Valve 35260030010"]}],
+  ["rl-35180190030", {"title": ["Ruili Relay Valve 35180190030", "Ruili 4-Port Relay Valve 35180190030"]}],
+  ["zp-32218-b50", {}],
+  ["dd-2921010t38h0", {"dedaDescription": true}],
+  ["rl-35260042220", {"title": ["Ruili Hand Valve 35260042220", "Ruili 2-Port Hand Brake Valve, Small Ports 35260042220"]}],
+  ["dd-5001085c1102", {"dedaDescription": true}],
+  ["rl-35260041870", {"title": ["Ruili Hand Valve 35260041870", "Ruili Hand Brake Valve 35260041870"]}],
+  ["zp-12649-10", {}],
+  ["dd-dz91319680001", {"dedaDescription": true}],
+  ["dd-wg9114680004", {"dedaDescription": true}],
+  ["dd-wg9725680014", {"dedaDescription": true}],
+  ["dd-1122929200006", {"dedaDescription": true}],
+  ["dd-2905501160", {"dedaDescription": true}],
+  ["dd-5001150c1100", {"dedaDescription": true}],
+  ["rl-35180010010", {"title": ["Ruili Relay Valve 35180010010", "Ruili 4-Port Relay Valve 35180010010"]}],
+  ["rl-35180011150", {"footer": "106", "title": ["Ruili Relay Valve 35180011150", "Ruili 4-Port Relay Valve 35180011150"]}],
+  ["dd-290501071a", {"dedaDescription": true}],
+  ["dd-dz13241440150", {"dedaDescription": true}],
+  ["dd-wg9100680001", {"dedaDescription": true}],
+  ["dd-wg1642430283", {"dedaDescription": true}],
+  ["dd-wg1642440088", {"dedaDescription": true}],
+  ["dd-wg1642430385", {"dedaDescription": true}],
+  ["wcyc-1001786151", {"title": ["多楔带", "Poly V Belt"], "translateName": "Poly V Belt"}],
+  ["wcyc-1003188180", {"title": ["多楔带", "Poly V Belt"], "translateName": "Poly V Belt"}],
+  ["wcyc-1000428205", {"title": ["机油滤清器滤芯", "Oil Filter Element"], "translateName": "Oil Filter Element", "tenPack": true}],
+  ["wcyc-1010894164", {"title": ["多楔带", "Poly V Belt"], "translateName": "Poly V Belt"}],
+  ["wcyc-612630060138", {"title": ["Oil-Gas Separator", "Oil-Gas Separator Filter Element"], "separator": true}],
+  ["intercooler-assembly-dz97149531091", {"generic": true}],
+
   ["dd-5001020b85c01b", {"dedaDescription": true}],
   ["dd-5001025e18", {"dedaDescription": true}],
   ["dd-5001155c4300", {"dedaDescription": true}],
@@ -289,7 +342,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
   }
   if (en && slug === 'rl-35110035610p01' && out.packaging === '一箱四只') out.packaging = '4 pcs/carton'
   if (rule.hideVehicle && out.vehicle_model === rule.hideVehicle) out.vehicle_model = null
-  if (en && slug === 'wcyc-1000424916' && out.packaging === '10 个/盒') out.packaging = '10 pcs/box'
+  if (en && (rule.tenPack || slug === 'wcyc-1000424916') && out.packaging === '10 个/盒') out.packaging = '10 pcs/box'
   if (rule.carton && out.engine_model === rule.carton) out.engine_model = null
   if (en && fit && out.truck_model === fit[0]) out.truck_model = fit[1]
   if (en && out.packaging === '1 个/盒') out.packaging = '1 pc/box'
@@ -306,6 +359,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
       out[field] = '瑞立重汽王牌带线手阀 35260043710'
     }
     if (field !== 'description_en') continue
+    if (rule.separator) out[field] = value.replace('Oil-Gas Separator.', 'Oil-Gas Separator Filter Element.')
     if (rule.translateName && title) out[field] = value.replace(', ' + title[0] + ', ', ', ' + rule.translateName + ', ')
     if (rule.dedaDescription) out[field] = value.replace('Cab Shock Absorber by 德达, OE ', 'Cab Shock Absorber by DEDA, OE ')
     if (slug === 'wcyc-1002759970') out[field] = value.replace('自动张紧轮', 'Automatic Belt Tensioner')
@@ -317,7 +371,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
 }
 
 const labels = new Map(Object.entries({
-  件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
+  原分类: 'Original category', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
   适用车型: 'Vehicle application', 产地: 'Origin', 参数: 'Parameters', 尺寸: 'Dimensions',
   系列: 'Series', 重量: 'Weight', 主机号: 'Original equipment reference', 原厂副厂: 'Part origin',
   瑞立老图号: 'Previous Ruili reference', 单位: 'Unit', 备注: 'Notes', 配件分级: 'Part grade',
@@ -334,14 +388,14 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
   const en = locale === 'en'
   for (const [key, raw] of rows) {
     let value = raw
-    if (rule.invalidMeta && ((key === '产地' && raw === '待核实') || (key === '原厂副厂' && raw === 'False'))) continue
+    if (slug === 'rl-35260051580' && key === '参数') value = raw.replace('（VOSS））', '（VOSS）')
     if (rule.generic && key === '图片' && raw === '共用通用图 Bill批上站') {
       result.push(en ? ['Image', 'For illustration only'] : locale === 'ru' ? ['Фото', 'Для иллюстрации'] : ['图片', '通用示意图'])
       continue
     }
     if (slug === 'dd-5001315e18' && key === '产地' && raw === 'n南京正大') value = '南京正大'
     if (slug === 'rl-35260040010' && key === '主机号' && raw === '3517010-C0100,1315035300005,') value = raw.slice(0, -1)
-    if (rule.carton && (
+    if ((rule.carton || rule.invalidMeta) && (
       (key === '原厂副厂' && /^false$/i.test(raw)) ||
       (key === '尺寸' && raw === '原厂') ||
       (key === '重量' && /^z?浙江瑞立kg$/.test(raw)) ||
