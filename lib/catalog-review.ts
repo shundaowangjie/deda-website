@@ -17,6 +17,23 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["rl-35160180160", {}],
+  ["zp-3007208", {}],
+  ["zp-29587-20", {}],
+  ["zp-3007208-2", {}],
+  ["dd-5001085c0302", {"dedaDescription": true}],
+  ["rl-35160010020", {}],
+  ["deda-inv-vg1560080012", {}],
+  ["rl-16042610010", {"title": ["Ruili Clutch Master Cylinder 16042610010", "Ruili Aluminum Clutch Master Cylinder with Reservoir 16042610010"], "direction": true}],
+  ["rl-16042520800", {"title": ["Ruili Clutch Master Cylinder 16042520800", "Ruili Aluminum Clutch Master Cylinder without Reservoir 16042520800"], "direction": true}],
+  ["deda-inv-1002225323", {"belt": true}],
+  ["deda-inv-1000105887", {"belt": true}],
+  ["deda-inv-612630060745", {"belt": true}],
+  ["deda-inv-612630061046", {"belt": true}],
+  ["deda-inv-1001044853", {"belt": true}],
+  ["deda-inv-1004367360", {"belt": true}],
+  ["deda-inv-612630060138", {"title": ["Oil-Gas Separator", "Oil-Gas Separator Filter Element"], "separator": true}],
+
   ["intercooler-assembly-dz9x259531004", {"generic": true}],
   ["radiator-assembly-dz97259532205", {"generic": true}],
   ["radiator-assembly-dz9x259532004", {"generic": true}],
@@ -430,7 +447,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
 }
 
 const labels = new Map(Object.entries({
-  原分类: 'Original category', 高: 'Height', 后轮轴承: 'Rear wheel bearing', '适用车型 内径': 'Vehicle fitment / inner diameter', 规格: 'Specification', 采购方式: 'Procurement method', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
+  零件名称: 'Part name', 包装: 'Packaging', 安装规格: 'Installation specifications', 原分类: 'Original category', 高: 'Height', 后轮轴承: 'Rear wheel bearing', '适用车型 内径': 'Vehicle fitment / inner diameter', 规格: 'Specification', 采购方式: 'Procurement method', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
   适用车型: 'Vehicle application', 产地: 'Origin', 参数: 'Parameters', 尺寸: 'Dimensions',
   系列: 'Series', 重量: 'Weight', 主机号: 'Original equipment reference', 原厂副厂: 'Part origin',
   瑞立老图号: 'Previous Ruili reference', 单位: 'Unit', 备注: 'Notes', 配件分级: 'Part grade',
