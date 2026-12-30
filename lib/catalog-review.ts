@@ -17,6 +17,57 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["dg-dasp2020", {}],
+  ["dg-dasp2006", {}],
+  ["dg-dasp2034", {}],
+  ["dg-dasp2035", {}],
+  ["dg-dasp2031", {}],
+  ["dg-dasp2033", {}],
+  ["dg-dasp2027", {}],
+  ["dg-dasp2032", {}],
+  ["dg-dasp2028", {}],
+  ["dg-dasp2001", {}],
+  ["dg-dasp2003", {}],
+  ["dg-dasp2004", {}],
+  ["dg-dasp2005", {}],
+  ["dg-dasp2029", {}],
+  ["dg-dasp2030", {}],
+  ["dg-dasp2021", {}],
+  ["dg-dasp2022", {}],
+  ["dg-dasp2011", {}],
+  ["dg-dasp2012", {}],
+  ["dg-dasp2015", {}],
+  ["dg-dasp2016", {}],
+  ["dg-dasp2007", {}],
+  ["dg-dasp2008", {}],
+  ["dg-dasp2009", {}],
+  ["dg-dasp2010", {}],
+  ["dg-dp2757", {}],
+  ["apv3884-皮带张紧轮", {}],
+  ["dg-dasp2023", {}],
+  ["apv3949-皮带张紧轮", {}],
+  ["apv3950-皮带张紧轮", {}],
+  ["apv3785-皮带张紧轮", {}],
+  ["apv3735-皮带张紧轮", {}],
+  ["apv3647-皮带张紧轮", {}],
+  ["apv3917-皮带张紧轮", {}],
+  ["dg-8pk2319hd", {}],
+  ["dg-8pk2267hd", {}],
+  ["dg-8pk2086hd", {}],
+  ["dg-8pk1965hd", {}],
+  ["dg-8pk1970hd", {}],
+  ["dg-8pk1733hd", {}],
+  ["dg-8pk1714hd", {}],
+  ["dg-7pk1900s", {}],
+  ["dg-8pk2590hd", {}],
+  ["dg-8pk2609hd", {}],
+  ["dg-9pk2338hd", {}],
+  ["dg-8pk2405hd", {}],
+  ["dg-8pk2410hd", {}],
+  ["dg-8pk2348hd", {}],
+  ["dg-8pk2354hd", {}],
+  ["dg-8pk2375hd", {}],
+
   ["rl-35160180160", {}],
   ["zp-3007208", {}],
   ["zp-29587-20", {}],
@@ -447,7 +498,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
 }
 
 const labels = new Map(Object.entries({
-  零件名称: 'Part name', 包装: 'Packaging', 安装规格: 'Installation specifications', 原分类: 'Original category', 高: 'Height', 后轮轴承: 'Rear wheel bearing', '适用车型 内径': 'Vehicle fitment / inner diameter', 规格: 'Specification', 采购方式: 'Procurement method', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
+  零件名称: 'Part name', 包装: 'Packaging', 安装规格: 'Installation specifications', 原分类: 'Original category', 高: 'Height', 后轮轴承: 'Rear wheel bearing', '适用车型 内径': 'Vehicle fitment / inner diameter', 规格: 'Specification', 采购方式: 'Procurement method', 应用: 'Application', 适用机型: 'Engine application', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
   适用车型: 'Vehicle application', 产地: 'Origin', 参数: 'Parameters', 尺寸: 'Dimensions',
   系列: 'Series', 重量: 'Weight', 主机号: 'Original equipment reference', 原厂副厂: 'Part origin',
   瑞立老图号: 'Previous Ruili reference', 单位: 'Unit', 备注: 'Notes', 配件分级: 'Part grade',
@@ -489,6 +540,7 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
       if (!value) continue
     }
     if (slug === 'rl-35290030510' && key === '主机号' && raw === '3506500G16L0L，WG9000360569，') value = raw.slice(0, -1)
+    if (en && (slug === 'dg-dasp2020' || slug === 'dg-dasp2006') && key === '件类' && value === '驾驶室减震器') value = 'Cab Shock Absorber'
     if (en && key === '件类' && value === '多楔带') value = 'Poly V Belt'
     if (en && key === '单位' && value === '个') value = 'pc'
     result.push([en ? labels.get(key) ?? key : key, value])
