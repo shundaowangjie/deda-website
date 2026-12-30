@@ -1,5 +1,7 @@
 // Public display corrections only. Scope by audited slug and match imported values.
 type Review = {
+  closeBracket?: boolean
+  belt?: boolean
   tenPack?: boolean
   separator?: boolean
   generic?: boolean
@@ -15,6 +17,57 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["intercooler-assembly-dz9x259531004", {"generic": true}],
+  ["radiator-assembly-dz97259532205", {"generic": true}],
+  ["radiator-assembly-dz9x259532004", {"generic": true}],
+  ["radiator-assembly-dz97259532200", {"generic": true}],
+  ["radiator-assembly-dz97259532202", {"generic": true}],
+  ["radiator-assembly-dz97259532000", {"generic": true}],
+  ["radiator-assembly-dz97259532020", {"generic": true}],
+  ["radiator-assembly-dz97259532042", {"generic": true}],
+  ["intercooler-assembly-dz96259531074", {"generic": true}],
+  ["intercooler-assembly-dz96259531071", {"generic": true}],
+  ["radiator-assembly-dz97259532009", {"generic": true}],
+  ["radiator-assembly-dz97259532001", {"generic": true}],
+  ["radiator-assembly-dz97259532003", {"generic": true}],
+  ["radiator-assembly-dz97259532041", {"generic": true, "closeBracket": true}],
+  ["radiator-assembly-sz953000832", {"generic": true}],
+  ["chai-ji-you-zhongqi-t-7man-61-0w-40-08-05-01-1gas", {"title": ["【Agent Purchase】柴机油", "SINOTRUK 10W-40 Engine Oil (Sourced on Request)"]}],
+  ["dd-nb-001", {}],
+  ["deda-inv-612700060025", {"belt": true}],
+  ["deda-inv-610800060301", {"belt": true}],
+  ["deda-inv-1002854291", {"belt": true}],
+  ["rl-16042410400", {"footer": "9", "title": ["Ruili Clutch Master Cylinder 16042410400", "Ruili Aluminum Clutch Master Cylinder with Reservoir 16042410400"]}],
+  ["deda-inv-1003310775", {"belt": true}],
+  ["dd-2921fc010a", {"dedaDescription": true}],
+  ["dd-5001150c0302", {"dedaDescription": true}],
+  ["deda-inv-vg1246060082", {"belt": true}],
+  ["deda-inv-612640060176", {"belt": true}],
+  ["zp-28584-21", {}],
+  ["zp-28985-20", {}],
+  ["zp-28584-21-2", {}],
+  ["zp-28985-20-2", {}],
+  ["dd-2921cb010a", {"dedaDescription": true}],
+  ["dd-dz1640440015", {"dedaDescription": true}],
+  ["dd-m5q5001250a", {"dedaDescription": true}],
+  ["dd-wg1642430282", {"dedaDescription": true}],
+  ["dd-wg1642440028", {"dedaDescription": true}],
+  ["dd-1122929200005", {"dedaDescription": true}],
+  ["zp-3007209-33209", {}],
+  ["deda-inv-1001044852", {"belt": true}],
+  ["dd-wg1629440091", {"dedaDescription": true}],
+  ["zp-3007211-33211", {}],
+  ["dd-5001160c4300", {"dedaDescription": true}],
+  ["dd-h4502b01016a0", {"dedaDescription": true}],
+  ["deda-inv-612600020251", {"belt": true}],
+  ["deda-inv-vg1038060024", {"belt": true}],
+  ["dd-az1642430091", {"dedaDescription": true}],
+  ["dd-az1642440021", {"dedaDescription": true}],
+  ["dd-dz15221443020", {"dedaDescription": true}],
+  ["dd-1b24950200131", {"dedaDescription": true}],
+  ["dd-1b24950200132", {"dedaDescription": true}],
+  ["dd-5001020a01", {"dedaDescription": true}],
+
   ["rl-35130010060p01", {"title": ["Ruili Air Dryer 35130010060P01", "Ruili Air Dryer Cartridge 35130010060P01"], "direction": true}],
   ["rl-16080030210", {"invalidMeta": true, "hideVehicle": "16x17x12", "title": ["Ruili Clutch Booster 16080030210", "Ruili Clutch Booster Φ90 16080030210"]}],
   ["rl-35150150310", {"footer": "40", "title": ["Ruili Four-circuit Valve 35150150310", "Ruili Four-Circuit Protection Valve 35150150310"]}],
@@ -358,6 +411,12 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
     if (slug === 'rl-35260043710' && field === 'name_zh' && value === '瑞立重汽王牌带线 35260043710') {
       out[field] = '瑞立重汽王牌带线手阀 35260043710'
     }
+    if (rule.closeBracket && (field === 'name_zh' || field === 'description_zh')) {
+      out[field] = value.replace(/散热器总成（945芯高(?=。|$)/, '散热器总成（945芯高）')
+    }
+    if (rule.belt && (field === 'name_zh' || field === 'description_zh')) {
+      out[field] = value.replace(/多[挈锲]带/g, '多楔带')
+    }
     if (field !== 'description_en') continue
     if (rule.separator) out[field] = value.replace('Oil-Gas Separator.', 'Oil-Gas Separator Filter Element.')
     if (rule.translateName && title) out[field] = value.replace(', ' + title[0] + ', ', ', ' + rule.translateName + ', ')
@@ -371,7 +430,7 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
 }
 
 const labels = new Map(Object.entries({
-  原分类: 'Original category', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
+  原分类: 'Original category', 高: 'Height', 后轮轴承: 'Rear wheel bearing', '适用车型 内径': 'Vehicle fitment / inner diameter', 规格: 'Specification', 采购方式: 'Procurement method', 件类: 'Part type', 品牌: 'Brand', 型号: 'Model', 适用: 'Application', 图号: 'Drawing number',
   适用车型: 'Vehicle application', 产地: 'Origin', 参数: 'Parameters', 尺寸: 'Dimensions',
   系列: 'Series', 重量: 'Weight', 主机号: 'Original equipment reference', 原厂副厂: 'Part origin',
   瑞立老图号: 'Previous Ruili reference', 单位: 'Unit', 备注: 'Notes', 配件分级: 'Part grade',
@@ -387,8 +446,9 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
   const result: string[][] = []
   const en = locale === 'en'
   for (const [key, raw] of rows) {
-    let value = raw
+    let value = rule.belt ? raw.replace(/多[挈锲]带/g, '多楔带') : raw
     if (slug === 'rl-35260051580' && key === '参数') value = raw.replace('（VOSS））', '（VOSS）')
+    if (rule.closeBracket && key === '件类' && raw === '散热器总成（945芯高') value = raw + '）'
     if (rule.generic && key === '图片' && raw === '共用通用图 Bill批上站') {
       result.push(en ? ['Image', 'For illustration only'] : locale === 'ru' ? ['Фото', 'Для иллюстрации'] : ['图片', '通用示意图'])
       continue
