@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
 // Existing pilot KV namespace, verified and supplied by Bill.
@@ -38,6 +39,11 @@ function tradeBindings(isPreview: boolean) {
   }
 }
 
+// Generate public assets before vinext snapshots public/. Never query the catalog on a request.
+if (!localOnly && !process.argv.includes("--prebuilt")) {
+  execFileSync(process.execPath, ["scripts/static-sitemaps.mjs"], { stdio: "inherit" });
+}
+
 export default defineConfig(({ isPreview }) => ({
   worker: defineWorker({
     name: "deda-website-pilot",
@@ -46,7 +52,7 @@ export default defineConfig(({ isPreview }) => ({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/sitemap.xml", "!/sitemap-*", "!/robots.txt"],
     },
     env: {
       ASSETS: bindings.assets(),
