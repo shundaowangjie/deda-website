@@ -1,5 +1,6 @@
 // Public display corrections only. Scope by audited slug and match imported values.
 type Review = {
+  firstBatch?: boolean
   closeBracket?: boolean
   belt?: boolean
   tenPack?: boolean
@@ -17,6 +18,49 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["dd-oil-001", { firstBatch: true }],
+  ["dd-oil-003", { firstBatch: true }],
+  ["dd-oil-012", { firstBatch: true }],
+  ["dd-oil-013", { firstBatch: true }],
+  ["dd-oil-008", { firstBatch: true }],
+  ["dd-oil-002", { firstBatch: true }],
+  ["dd-oil-006", { firstBatch: true }],
+  ["dd-oil-019", { firstBatch: true }],
+  ["dd-oil-005", { firstBatch: true }],
+  ["dd-oil-017", { firstBatch: true }],
+  ["dd-oil-018", { firstBatch: true }],
+  ["dd-oil-011", { firstBatch: true }],
+  ["dd-oil-014", {firstBatch: true, "title": ["Diesel Engine Oil Cl-4 15W-40", "Diesel Engine Oil CI-4 15W-40"]}],
+  ["dd-oil-015", {firstBatch: true, "title": ["Diesel Engine Oil Cl-4 20W-50", "Diesel Engine Oil CI-4 20W-50"]}],
+  ["dd-oil-016", { firstBatch: true }],
+  ["dd-oil-020", { firstBatch: true }],
+  ["dd-oil-009", { firstBatch: true }],
+  ["dg-dp2009n", { firstBatch: true }],
+  ["dg-dp1732n", { firstBatch: true }],
+  ["apv3937-皮带张紧轮", { firstBatch: true }],
+  ["dg-dp1992n", { firstBatch: true }],
+  ["dg-dp647", { firstBatch: true }],
+  ["dg-dp644", { firstBatch: true }],
+  ["dg-dp2106", { firstBatch: true }],
+  ["dg-dp2766", { firstBatch: true }],
+  ["dg-dp2767", { firstBatch: true }],
+  ["dg-dp2768", { firstBatch: true }],
+  ["dg-dp2769", { firstBatch: true }],
+  ["dg-dp2770", { firstBatch: true }],
+  ["dg-dp2771", { firstBatch: true }],
+  ["dg-dp2101", { firstBatch: true }],
+  ["dg-dp2100", { firstBatch: true }],
+  ["dg-dp2103", { firstBatch: true }],
+  ["dg-dp2098", { firstBatch: true }],
+  ["dg-dp2099", { firstBatch: true }],
+  ["dg-dp2102", { firstBatch: true }],
+  ["dg-dp2772", { firstBatch: true }],
+  ["dg-dasp2025", { firstBatch: true }],
+  ["dg-dasp2026", { firstBatch: true }],
+  ["dg-dasp2024", { firstBatch: true }],
+  ["dg-dasp2017", { firstBatch: true }],
+  ["dg-dasp2018", { firstBatch: true }],
+  ["dg-dasp2019", { firstBatch: true }],
   ["dg-dasp2020", {}],
   ["dg-dasp2006", {}],
   ["dg-dasp2034", {}],
@@ -485,6 +529,15 @@ export function displayFields<T extends object>(slug: string, row: T, locale = '
     if (rule.belt && (field === 'name_zh' || field === 'description_zh')) {
       out[field] = value.replace(/多[挈锲]带/g, '多楔带')
     }
+    // The two SHACMAN labels show CI-4 (capital I), not Cl-4.
+    if ((slug === 'dd-oil-014' || slug === 'dd-oil-015') &&
+        (field === 'name_zh' || field === 'description_en' || field === 'description_zh')) {
+      out[field] = value.replace(/Cl-4(?= (?:15W-40|20W-50))/, 'CI-4')
+    }
+    if (slug === 'dd-oil-019' && field === 'description_en') {
+      out[field] = value.replace('Diesel Engine Oil CK-4十万公里换油 10W-40 by 陕汽.',
+        'Shaanxi Auto CK-4 10W-40 Diesel Engine Oil.')
+    }
     if (field !== 'description_en') continue
     if (rule.separator) out[field] = value.replace('Oil-Gas Separator.', 'Oil-Gas Separator Filter Element.')
     if (rule.translateName && title) out[field] = value.replace(', ' + title[0] + ', ', ', ' + rule.translateName + ', ')
@@ -543,6 +596,18 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
     if (en && (slug === 'dg-dasp2020' || slug === 'dg-dasp2006') && key === '件类' && value === '驾驶室减震器') value = 'Cab Shock Absorber'
     if (en && key === '件类' && value === '多楔带') value = 'Poly V Belt'
     if (en && key === '单位' && value === '个') value = 'pc'
+    if ((slug === 'dd-oil-014' || slug === 'dd-oil-015') && key === '规格') {
+      value = value.replace(/^Cl-4(?= (?:15W-40|20W-50)$)/, 'CI-4')
+    }
+    if (en && slug === 'dd-oil-019' && key === '规格' && value === 'CK-4十万公里换油 10W-40') {
+      value = 'CK-4 10W-40 (listed oil change interval: 100,000 km)'
+    }
+    if (en && rule.firstBatch && slug.startsWith('dg-dp') && key === '件类' && value === '水泵') value = 'Water Pump'
+    if (en && rule.firstBatch && slug.startsWith('dg-dasp') && key === '件类' && value === '驾驶室减震器') value = 'Cab Shock Absorber'
+    if (en && slug === 'dg-dp2769' && key === '技术参数') {
+      result.push(['Technical specifications', value])
+      continue
+    }
     result.push([en ? labels.get(key) ?? key : key, value])
   }
   if (rule.carton && engine === rule.carton) {
