@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { reviewedJpeg } from "./lib/reviewed-jpeg";
 import { execFileSync } from "node:child_process";
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
@@ -39,6 +41,11 @@ function tradeBindings(isPreview: boolean) {
   }
 }
 
+// Never bypass the Worker for /products/*: it includes Chinese HTML pages.
+const photoRoutes = Array.from(reviewedJpeg)
+  .filter(slug => existsSync(`public/products/${slug}.jpg`) && !existsSync(`public/products/${slug}.webp`))
+  .map(slug => `!/products/${slug}.jpg`);
+
 // Generate public assets before vinext snapshots public/. Never query the catalog on a request.
 if (!localOnly && !process.argv.includes("--prebuilt")) {
   execFileSync(process.execPath, ["scripts/static-sitemaps.mjs"], { stdio: "inherit" });
@@ -52,8 +59,7 @@ export default defineConfig(({ isPreview }) => ({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      // Serve existing public product images at the edge. Asset misses still fall through to vinext.
-      runWorkerFirst: ["/*", "!/products/*", "!/_next/static/*", "!/*/_next/static/*", "!/sitemap.xml", "!/sitemap-*", "!/robots.txt"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/sitemap.xml", "!/sitemap-*", "!/robots.txt", ...photoRoutes],
     },
     env: {
       ASSETS: bindings.assets(),
