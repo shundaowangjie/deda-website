@@ -1,5 +1,6 @@
 // Public display corrections only. Scope by audited slug and match imported values.
 type Review = {
+  outside1?: boolean
   firstBatch?: boolean
   closeBracket?: boolean
   belt?: boolean
@@ -18,6 +19,56 @@ type Review = {
   footer?: string
 }
 const reviewed = new Map<string, Review>([
+  ["apv3721-皮带张紧轮", { outside1: true }],
+  ["apv3730-皮带张紧轮", { outside1: true }],
+  ["apv3732-皮带张紧轮", { outside1: true }],
+  ["apv3739-皮带张紧轮", { outside1: true }],
+  ["apv3768-皮带张紧轮", { outside1: true }],
+  ["apv3798-皮带张紧轮", { outside1: true }],
+  ["apv3996-皮带张紧轮", { outside1: true }],
+  ["apv4002-皮带张紧轮", { outside1: true }],
+  ["apv4004-皮带张紧轮", { outside1: true }],
+  ["dd-tl-001", { outside1: true }],
+  ["dd-tl-005", { outside1: true }],
+  ["dd-tl-007", { outside1: true }],
+  ["dd-tl-008", { outside1: true }],
+  ["dd-tl-010", { outside1: true }],
+  ["dd-tl-011", { outside1: true }],
+  ["dd-tl-014", { outside1: true }],
+  ["dd-tl-018", { outside1: true }],
+  ["dd-tl-021", { outside1: true }],
+  ["dd-tl-032", { outside1: true }],
+  ["dd-tl-033", { outside1: true }],
+  ["dd-tl-034", { outside1: true }],
+  ["dd-tl-035", { outside1: true }],
+  ["dd-tl-036", { outside1: true }],
+  ["dd-tl-037", { outside1: true }],
+  ["dd-tl-038", { outside1: true }],
+  ["dd-tl-039", { outside1: true }],
+  ["dd-tl-040", { outside1: true }],
+  ["dd-tl-041", { outside1: true }],
+  ["dd-tl-042", { outside1: true }],
+  ["dd-tl-043", { outside1: true }],
+  ["dd-tl-048", { outside1: true }],
+  ["dd-tl-049", { outside1: true }],
+  ["dd-tl-050", { outside1: true }],
+  ["dd-tl-051", { outside1: true }],
+  ["dd-tl-052", { outside1: true }],
+  ["dd-tl-053", { outside1: true }],
+  ["dd-tl-065", { outside1: true }],
+  ["dd-tl-086", { outside1: true }],
+  ["dd-tl-092", { outside1: true }],
+  ["dd-tl-097", { outside1: true }],
+  ["dd-tl-102", { outside1: true }],
+  ["dd-tl-107", { outside1: true }],
+  ["dd-tl-154", { outside1: true }],
+  ["deda-inv-1002394139", { outside1: true, belt: true }],
+  ["deda-inv-10pk1690", { outside1: true, belt: true }],
+  ["deda-inv-3396396", { outside1: true, belt: true }],
+  ["deda-inv-612600020283", { outside1: true, belt: true }],
+  ["deda-inv-612630060836", { outside1: true }],
+  ["deda-inv-612630061250", { outside1: true, belt: true }],
+  ["dg-5pk1092s", { outside1: true }],
   ["dd-oil-001", { firstBatch: true }],
   ["dd-oil-003", { firstBatch: true }],
   ["dd-oil-012", { firstBatch: true }],
@@ -561,12 +612,51 @@ const labels = new Map(Object.entries({
   外径: 'Outer diameter', 高度: 'Height', 前轮轴承: 'Front wheel bearing', 位置: 'Position',
 }))
 
+// Only exact display values from the first audited non-pool batch.
+const outsideLabels = new Map<string, string>([
+  ["origin", "Origin"],
+  ["特征", "Features"],
+  ["规格", "Specification"],
+  ["quality_type", "Quality type"],
+  ["商品编号", "Item code"],
+  ["图库包装", "Packaging"],
+  ["图库尺寸", "Dimensions"],
+  ["图库实称重量kg", "Measured weight (kg)"],
+  ["图号", "Drawing number"],
+  ["件类", "Part type"],
+  ["品牌", "Brand"],
+  ["适用车型", "Vehicle application"],
+  ["包装", "Packaging"],
+  ["图库交叉号", "Cross-reference"],
+  ["产地", "Origin"],
+  ["单位", "Unit"],
+  ["编号", "Reference"],
+  ["原分类", "Original category"],
+  ["车型/机型", "Vehicle / engine model"],
+  ["备注", "Notes"],
+  ["单个重量", "Unit weight"],
+  ["商品编码", "Item code"],
+])
+const outsidePackaging = new Map<string, string>([
+  ["一箱5只", "5 pcs/carton"],
+  ["每盒三只", "3 pcs/box"],
+  ["一箱3只", "3 pcs/carton"],
+  ["每箱3只", "3 pcs/carton"],
+  ["一盒1只", "1 pc/box"],
+  ["一箱1只", "1 pc/carton"],
+  ["一箱1套", "1 kit/carton"],
+  ["一盒1套", "1 kit/box"],
+])
+
 export function displaySpecs(slug: string, locale: string, rows: string[][], engine: unknown) {
   const rule = reviewed.get(slug)
   if (!rule) return rows
   const result: string[][] = []
   const en = locale === 'en'
   for (const [key, raw] of rows) {
+    if (slug === 'dd-tl-154' && key === '图库slug' && raw === 'WH-d4e76c7faa5a364a1cb28bb9') continue
+    if (slug === 'dd-tl-107' && key === '商品编码原文' && raw === 'C2340可代替C2061') continue
+    if (slug === 'dd-tl-086' && key === '商品编码原文' && raw === 'C812同XL1066Y(P4)') continue
     let value = rule.belt ? raw.replace(/多[挈锲]带/g, '多楔带') : raw
     if (slug === 'rl-35260051580' && key === '参数') value = raw.replace('（VOSS））', '（VOSS）')
     if (rule.closeBracket && key === '件类' && raw === '散热器总成（945芯高') value = raw + '）'
@@ -606,6 +696,16 @@ export function displaySpecs(slug: string, locale: string, rows: string[][], eng
     if (en && rule.firstBatch && slug.startsWith('dg-dasp') && key === '件类' && value === '驾驶室减震器') value = 'Cab Shock Absorber'
     if (en && slug === 'dg-dp2769' && key === '技术参数') {
       result.push(['Technical specifications', value])
+      continue
+    }
+    if (rule.outside1 && en) {
+      if (key === '图库包装') value = outsidePackaging.get(raw) ?? raw
+      if (key === '单位' && raw === '根') value = 'pc'
+      if (key === '原分类' && raw === '皮带') value = 'Belt'
+      if (key === '原分类' && raw === '发动机附件') value = 'Engine accessories'
+      if (key === 'origin' && raw === '浙江') value = 'Zhejiang'
+      if (key === 'quality_type' && raw === '原厂') value = 'Original'
+      result.push([outsideLabels.get(key) ?? key, value])
       continue
     }
     result.push([en ? labels.get(key) ?? key : key, value])
