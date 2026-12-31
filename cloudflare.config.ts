@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { reviewedJpeg } from "./lib/reviewed-jpeg";
+import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
@@ -42,7 +41,8 @@ function tradeBindings(isPreview: boolean) {
 }
 
 // Never bypass the Worker for /products/*: it includes Chinese HTML pages.
-const photoRoutes = Array.from(reviewedJpeg)
+const reviewedJpeg: string[] = JSON.parse(readFileSync("lib/reviewed-photos.json", "utf8"));
+const photoRoutes = reviewedJpeg
   .filter(slug => existsSync(`public/products/${slug}.jpg`) && !existsSync(`public/products/${slug}.webp`))
   .map(slug => `!/products/${slug}.jpg`);
 
