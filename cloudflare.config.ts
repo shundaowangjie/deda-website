@@ -52,7 +52,8 @@ export default defineConfig(({ isPreview }) => ({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/sitemap.xml", "!/sitemap-*", "!/robots.txt"],
+      // Serve existing public product images at the edge. Asset misses still fall through to vinext.
+      runWorkerFirst: ["/*", "!/products/*", "!/_next/static/*", "!/*/_next/static/*", "!/sitemap.xml", "!/sitemap-*", "!/robots.txt"],
     },
     env: {
       ASSETS: bindings.assets(),

@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { displayFields, displaySpecs, quantityText } from '@/lib/catalog-review'
 import { cleanEnglishName } from '@/lib/product-name'
 import { notFound } from 'next/navigation'
@@ -25,21 +26,25 @@ function normalizeSlug(raw: string): string {
   }
 }
 
+// React scopes this lookup to one server render. No shared HTML, price or error cache.
+const readProduct = cache(async (slug: string) => {
+  const supabase = tryGetSupabase()
+  if (!supabase) return { data: null, error: null }
+  return supabase
+    .from('products')
+    .select('name_en,name_zh,name_ru,price,brand,truck_model,oem_number,category,sku,description_en,description_zh,specs,vehicle_model,engine_model,moq,packaging,cross_reference')
+    .eq('slug', slug)
+    .in('status', ['published', 'active'])
+    .maybeSingle()
+})
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug: rawSlug } = await params
   const slug = normalizeSlug(rawSlug)
-  const [supabase, t] = await Promise.all([
-    Promise.resolve(tryGetSupabase()),
+  const [{ data }, t] = await Promise.all([
+    readProduct(slug),
     getTranslations({ locale, namespace: 'product' }),
   ])
-  const { data } = supabase
-    ? await supabase
-        .from('products')
-        .select('name_en, name_zh, brand, oem_number, vehicle_model, truck_model, engine_model')
-        .eq('slug', slug)
-        .in('status', ['published', 'active'])
-        .maybeSingle()
-    : { data: null }
 
   if (!data) return { title: `${t('notFound')} - DEDA Auto Parts` }
 
@@ -65,18 +70,8 @@ export default async function ProductPage({ params }: Props) {
   const { locale, slug: rawSlug } = await params
   const slug = normalizeSlug(rawSlug)
   setRequestLocale(locale)
-  const t = await getTranslations('product')
+  const [{ data, error }, t] = await Promise.all([readProduct(slug), getTranslations('product')])
   const catLabel = (s: string) => categoryLabelFor(s, locale)
-
-  const supabase = tryGetSupabase()
-  const { data, error } = supabase
-    ? await supabase
-        .from('products')
-        .select('*')
-        .eq('slug', slug)
-        .in('status', ['published', 'active'])
-        .maybeSingle()
-    : { data: null, error: null }
 
   if (error || !data) {
     notFound()
