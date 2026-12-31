@@ -1,0 +1,13 @@
+User-Agent: *
+Allow: /
+
+User-Agent: OAI-SearchBot
+User-Agent: Googlebot
+User-Agent: Bingbot
+User-Agent: Claude-SearchBot
+User-Agent: PerplexityBot
+User-Agent: GPTBot
+User-Agent: ClaudeBot
+Allow: /
+
+Sitemap: https://products.dedaautoparts.com/sitemap.xml
