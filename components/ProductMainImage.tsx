@@ -1,5 +1,6 @@
 'use client'
 
+import { reviewedJpeg } from '@/lib/reviewed-jpeg'
 import { useState, type SyntheticEvent } from 'react'
 
 const webpFirst = ['.webp', '.jpg', '.png', '.jpeg']
@@ -11,8 +12,7 @@ export default function ProductMainImage(props: Props) {
 }
 
 function MainImage({ slug, alt }: Props) {
-  // The verified original for DD-RL-0717 is a JPEG. Serve it directly in SSR.
-  const extensions = slug === 'rl-35220100050' ? jpgFirst : webpFirst
+  const extensions = reviewedJpeg.has(slug) ? jpgFirst : webpFirst
   const [idx, setIdx] = useState(0)
   if (idx >= extensions.length) return null
 
