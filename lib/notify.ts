@@ -7,7 +7,21 @@
  *    env: QYWX_WEBHOOK_URL
  */
 
-type NotifyResult = { ok: boolean; skipped?: boolean; error?: string }
+import { sendWaInquiry, type InquiryLine, type NoticeResult } from './site-inquiry-wa'
+
+type NotifyResult = NoticeResult
+const NOTIFY_TIMEOUT_MS = 3000
+
+function logNotice(orderNo: string, channel: 'wa' | 'sales_email' | 'customer_receipt' | 'qywx', result: NotifyResult) {
+  // Strict allowlist: no payload, contact details, response body, URL, or auth.
+  const { ok, skipped, status, error, duplicate } = result
+  const entry = { orderNo, channel, ok, skipped: !!skipped, status: status ?? null,
+    reason: error ?? null, duplicate: duplicate ?? null }
+  if (!ok && !skipped) console.warn('[inquiry-notify]', entry)
+  else console.info('[inquiry-notify]', entry)
+}
+
+const exceptionResult = (): NotifyResult => ({ ok: false, error: 'exception' })
 
 function cfg() {
   return {
@@ -34,12 +48,14 @@ export async function notifyEmail(
 ): Promise<NotifyResult> {
   const { resendKey, notifyEmail: cfgTo, resendFrom } = cfg()
   const to = toOverride || cfgTo
-  if (!resendKey || !to) return { ok: false, skipped: true }
+  if (!resendKey || !to) return { ok: false, skipped: true, error: 'not_configured' }
     const recipients = to.split(',').map((s) => s.trim()).filter(Boolean)
-    if (recipients.length === 0) return { ok: false, skipped: true }
+    if (recipients.length === 0) return { ok: false, skipped: true, error: 'not_configured' }
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
@@ -47,41 +63,43 @@ export async function notifyEmail(
       body: JSON.stringify({ from: resendFrom, to: recipients, subject, html: htmlBody }),
     })
     if (!res.ok) {
-      const t = await res.text().catch(() => '')
-      console.error('[notify] email failed:', res.status, t.slice(0, 200))
-      return { ok: false, error: `resend ${res.status}` }
+      console.error('[notify] email failed:', res.status)
+      return { ok: false, status: res.status, error: 'http_error' }
     }
-    return { ok: true }
+    return { ok: true, status: res.status }
   } catch (e) {
-    console.error('[notify] email exception:', e instanceof Error ? e.message : e)
-    return { ok: false, error: 'exception' }
+    const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
+    console.error('[notify] email exception:', timeout ? 'timeout' : 'exception')
+    return { ok: false, error: timeout ? 'timeout' : 'exception' }
   }
 }
 
 /** B. 企业微信群机器人 markdown 推送。未配置 webhook 时跳过。 */
 export async function notifyQywx(markdown: string): Promise<NotifyResult> {
   const { qywxWebhook } = cfg()
-  if (!qywxWebhook) return { ok: false, skipped: true }
+  if (!qywxWebhook) return { ok: false, skipped: true, error: 'not_configured' }
   try {
     const res = await fetch(qywxWebhook, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ msgtype: 'markdown', markdown: { content: markdown } }),
     })
     if (!res.ok) {
-      const t = await res.text().catch(() => '')
-      console.error('[notify] qywx failed:', res.status, t.slice(0, 200))
-      return { ok: false, error: `qywx ${res.status}` }
+      console.error('[notify] qywx failed:', res.status)
+      return { ok: false, status: res.status, error: 'http_error' }
     }
     const data = (await res.json().catch(() => null)) as { errcode?: number; errmsg?: string } | null
-    if (data && data.errcode !== 0) {
-      console.error('[notify] qywx errcode:', data.errcode, data.errmsg)
-      return { ok: false, error: `errcode ${data.errcode}` }
+    if (!data || data.errcode !== 0) {
+      console.error('[notify] qywx bad response:', res.status)
+      return { ok: false, status: res.status, error: 'bad_response' }
     }
-    return { ok: true }
+    return { ok: true, status: res.status }
   } catch (e) {
-    console.error('[notify] qywx exception:', e instanceof Error ? e.message : e)
-    return { ok: false, error: 'exception' }
+    const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
+    console.error('[notify] qywx exception:', timeout ? 'timeout' : 'exception')
+    return { ok: false, error: timeout ? 'timeout' : 'exception' }
   }
 }
 
@@ -102,11 +120,12 @@ export interface FormInquiryNotice {
   message?: string
   count: number
   slugs: string[]
-  orderNo?: string
+  orderNo: string
   totalExTax?: number
+  inquiryLines: InquiryLine[]
 }
 
-/** 表单询价（多为国外客户）：邮件为主 + 企微同步推 */
+/** 表单询价：WA 主通知，销售邮件兜底，保留企微同步。 */
 export async function notifyFormInquiry(n: FormInquiryNotice): Promise<void> {
   const lines = n.slugs.map((s) => `<li>${esc(s)}</li>`).join('')
   const html = [
@@ -135,10 +154,18 @@ export async function notifyFormInquiry(n: FormInquiryNotice): Promise<void> {
   ]
     .filter(Boolean)
     .join('\n')
-  await Promise.all([
-    notifyEmail(`🛒 新询价 ${n.name}（${n.count}产品${n.country ? '/' + n.country : ''}）`, html),
-    notifyQywx(md),
-  ])
+  // QYWX and WA can proceed concurrently. An accepted WA duplicate is success.
+  const qywxPromise = notifyQywx(md).catch(exceptionResult)
+  const wa = await sendWaInquiry({
+    orderNo: n.orderNo, name: n.name, email: n.email, phone: n.phone,
+    country: n.country, message: n.message, lines: n.inquiryLines,
+  }).catch(exceptionResult)
+  logNotice(n.orderNo, 'wa', wa)
+  const email: NotifyResult = wa.ok
+    ? { ok: false, skipped: true }
+    : await notifyEmail(`🛒 新询价 ${n.name}（${n.count}产品${n.country ? '/' + n.country : ''}）`, html).catch(exceptionResult)
+  logNotice(n.orderNo, 'sales_email', email)
+  logNotice(n.orderNo, 'qywx', await qywxPromise)
 }
 
 export interface PhotoInquiryNotice {
@@ -196,7 +223,9 @@ export async function sendInquiryReceipt(r: InquiryReceipt): Promise<NotifyResul
     `<p><b>Products:</b></p><ul>${lines}</ul>`,
     `<p>WhatsApp: +86 176 6196 9056 · Email: info@dedaautoparts.com<br/>Jinan DEDA Auto Parts Co., Ltd.</p>`,
   ].join('')
-  return notifyEmail(`[DEDA] Inquiry ${r.inquiryNo} received`, html, r.email)
+  const result = await notifyEmail(`[DEDA] Inquiry ${r.inquiryNo} received`, html, r.email).catch(exceptionResult)
+  logNotice(r.inquiryNo, 'customer_receipt', result)
+  return result
 }
 
 /** 24/72 小时未跟进提醒（发销售邮箱 + 企微） */

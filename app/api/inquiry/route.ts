@@ -95,12 +95,18 @@ export async function POST(req: NextRequest) {
     // slug → product id 映射
     const { data: products } = await supabase
       .from('products')
-      .select('id, slug, price')
+      .select('id, slug, price, oem_number, sku')
       .in('slug', slugs)
     const idBySlug = new Map<string, string>()
     const priceBySlug = new Map<string, number>()
+    const waItemBySlug = new Map<string, { oe?: string; sku?: string }>()
     for (const p of products || []) {
       idBySlug.set((p as { slug: string }).slug, (p as { id: string }).id)
+      const row = p as { slug: string; oem_number?: string | null; sku?: string | null }
+      waItemBySlug.set(row.slug, {
+        oe: typeof row.oem_number === 'string' ? row.oem_number : undefined,
+        sku: typeof row.sku === 'string' ? row.sku : undefined,
+      })
       const pr = (p as { price?: number | null }).price
       if (pr != null && Number(pr) > 0) priceBySlug.set((p as { slug: string }).slug, Number(pr))
     }
@@ -130,27 +136,33 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // 测试单：入库留痕但不通知销售、不发回执、不计有效统计
+    // 保存成功后才通知。测试单仍不通知、不发回执、不计有效统计。
+    // 邮件回执与内部通知并行，WA/兜底邮件各受 3s 超时约束。
     let receiptSent = false
     if (!isTest) {
-      const receipt = await sendInquiryReceipt({
-        name, email, inquiryNo: orderNo, count: rows.length, slugs, totalExTax,
-      }).catch(() => ({ ok: false }))
-      receiptSent = receipt.ok
+      try {
+        const [receipt] = await Promise.all([
+          sendInquiryReceipt({ name, email, inquiryNo: orderNo, count: rows.length, slugs, totalExTax })
+            .catch(() => {
+              console.warn('[inquiry-notify]', { orderNo, channel: 'customer_receipt', ok: false, reason: 'exception' })
+              return { ok: false }
+            }),
+          notifyFormInquiry({
+            name, email, phone, company, country, quantity, message,
+            count: rows.length, slugs, orderNo, totalExTax,
+            inquiryLines: slugs.map(slug => ({
+              slug, ...waItemBySlug.get(slug), quantity: qtyBySlug.get(slug) ?? 1,
+            })),
+          }).catch(() => {
+            console.warn('[inquiry-notify]', { orderNo, channel: 'internal', ok: false, reason: 'exception' })
+          }),
+        ])
+        receiptSent = receipt.ok
+      } catch {
+        // No exception after successful insert can turn the response into a save failure.
+        console.warn('[inquiry-notify]', { orderNo, channel: 'post_save', ok: false, reason: 'exception' })
+      }
     }
-    if (!isTest) await notifyFormInquiry({
-      name,
-      email,
-      phone,
-      company,
-      country,
-      quantity,
-      message,
-      count: rows.length,
-      slugs,
-      orderNo,
-      totalExTax,
-    }).catch(() => {})
 
     return NextResponse.json({ ok: true, count: rows.length, orderNo, inquiryNo: orderNo, totalExTax, receiptSent, isTest })
   } catch (e) {
