@@ -201,17 +201,17 @@ export default async function ProductPage({ params }: Props) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           '@context': 'https://schema.org', '@type': 'FAQPage',
           mainEntity: (locale === 'zh' ? [
-            ['价格含税吗？','页面价格为不含税参考价，正式报价单会显式标注含税/未税，运费另议。'],
+            ['价格含税吗？','有价产品为不含税参考价，无价请询价。正式报价单会显式标注含税/未税，运费另议。'],
             ['怎么付款？','先款后货。微信/支付宝收款方式见联系页。'],
             ['怎么询价？','发送 OE 号或产品照片到 WhatsApp +86 17661969056，即可询价。'],
             ['起订量是多少？', moq != null ? `起订量 ${moq} 件。` : '按产品与订单确认，询价时一并回复。'],
           ] : locale === 'ru' ? [
-            ['Цена включает налог?','Цена на странице — ориентировочная, без налога. В коммерческом предложении налог и доставка указываются отдельно.'],
+            ['Цена включает налог?','Для товаров с указанной ценой она является ориентировочной и не включает налог; цену товаров без указанной цены уточняйте по запросу. В коммерческом предложении налог и доставка указываются отдельно.'],
             ['Как оплатить?','Предоплата перед отгрузкой. Способы оплаты — на странице контактов.'],
             ['Как запросить цену?','Отправьте OE-номер или фото детали в WhatsApp +86 17661969056.'],
             ['Минимальный заказ?', moq != null ? `Минимальный заказ: ${moq} шт.` : 'Подтверждается по продукту и заказу при запросе цены.'],
           ] : [
-            ['Does the price include tax?','Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
+            ['Does the price include tax?','Products with listed prices have ex-tax reference prices; please inquire for unpriced products. Formal quotations state tax status explicitly; freight is quoted separately.'],
             ['How do I pay?','Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
             ['How do I get a quote?','Send the OE number or a product photo via WhatsApp +86 17661969056.'],
             ['What is the MOQ?', moq != null ? quantityText(slug, moq) : 'Confirmed per product and order when you inquire.'],
@@ -382,20 +382,20 @@ export default async function ProductPage({ params }: Props) {
             <dl className="space-y-4 text-sm">
               {(locale === 'zh'
                 ? [
-                    ['价格含税吗？', '页面价格为不含税参考价，正式报价单会显式标注含税/未税，运费另议。'],
+                    ['价格含税吗？', '有价产品为不含税参考价，无价请询价。正式报价单会显式标注含税/未税，运费另议。'],
                     ['怎么付款？', '先款后货。微信/支付宝收款方式见联系页。'],
                     ['怎么询价？', '发送 OE 号或产品照片到 WhatsApp +86 17661969056，即可询价。'],
                     ['起订量是多少？', moq != null ? `起订量 ${moq} 件。` : '按产品与订单确认，询价时一并回复。'],
                   ]
                 : locale === 'ru'
                   ? [
-                      ['Цена включает налог?', 'Цена на странице — ориентировочная, без налога. В коммерческом предложении налог и доставка указываются отдельно.'],
+                      ['Цена включает налог?', 'Для товаров с указанной ценой она является ориентировочной и не включает налог; цену товаров без указанной цены уточняйте по запросу. В коммерческом предложении налог и доставка указываются отдельно.'],
                       ['Как оплатить?', 'Предоплата перед отгрузкой. Способы оплаты — на странице контактов.'],
                       ['Как запросить цену?', 'Отправьте OE-номер или фото детали в WhatsApp +86 17661969056.'],
                       ['Минимальный заказ?', moq != null ? `Минимальный заказ: ${moq} шт.` : 'Подтверждается по продукту и заказу при запросе цены.'],
                     ]
                   : [
-                      ['Does the price include tax?', 'Listed prices are ex-tax reference prices. Formal quotations state tax status explicitly; freight is quoted separately.'],
+                      ['Does the price include tax?', 'Products with listed prices have ex-tax reference prices; please inquire for unpriced products. Formal quotations state tax status explicitly; freight is quoted separately.'],
                       ['How do I pay?', 'Payment before shipment. WeChat/Alipay payment details are on the contact page.'],
                       ['How do I get a quote?', 'Send the OE number or a product photo via WhatsApp +86 17661969056.'],
                       ['What is the MOQ?', moq != null ? quantityText(slug, moq) : 'Confirmed per product and order when you inquire.'],
