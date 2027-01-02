@@ -39,6 +39,18 @@ function tradeBindings(isPreview: boolean) {
   }
 }
 
+// cf deploy treats declared plain-text bindings as the source of truth.
+// Mirror the existing Dashboard runtime email via the production build variable.
+// Do not deploy with an absent or malformed value; previews/local builds need no recipient.
+function inquiryNotifyBindings(isPreview: boolean) {
+  if (isPreview || localOnly) return {};
+  const email = process.env.INQUIRY_NOTIFY_EMAIL;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Production requires the existing INQUIRY_NOTIFY_EMAIL build variable.");
+  }
+  return { INQUIRY_NOTIFY_EMAIL: bindings.text(email) };
+}
+
 // Generate public assets before vinext snapshots public/. Never query the catalog on a request.
 if (!localOnly && !process.argv.includes("--prebuilt")) {
   execFileSync(process.execPath, ["scripts/static-sitemaps.mjs"], { stdio: "inherit" });
@@ -58,6 +70,7 @@ export default defineConfig(({ isPreview }) => ({
       ASSETS: bindings.assets(),
       VINEXT_KV_CACHE: bindings.kv({ id: kvId }),
       ...tradeBindings(isPreview),
+      ...inquiryNotifyBindings(isPreview),
       ...(isPreview ? {} : { TRADE_FLOW_ENABLED: bindings.text("1") }),
       ...(isPreview ? previewEnv : {}),
     },
